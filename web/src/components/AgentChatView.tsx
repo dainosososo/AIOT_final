@@ -14,6 +14,8 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Asset, ChatMessage, UserRole } from '../types';
 import { formatTwd } from '../engine/labEngine';
 import { downloadDisposalDoc, downloadProcurementDoc } from '../utils/docExport';
@@ -266,16 +268,14 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
                   </div>
                 )}
 
-                {/* Formatted Text */}
-                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
-                  {msg.text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
-                    part.startsWith('**') && part.endsWith('**') ? (
-                      <strong key={idx}>{part.slice(2, -2)}</strong>
-                    ) : (
-                      <React.Fragment key={idx}>{part}</React.Fragment>
-                    )
-                  )}
-                </div>
+                {/* Formatted Text：使用者訊息顯示純文字，Agent 回覆以 Markdown 渲染 */}
+                {isUser ? (
+                  <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>{msg.text}</div>
+                ) : (
+                  <div className="md-body">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                  </div>
+                )}
 
                 {/* Action Card: Inventory */}
                 {msg.actionCard?.kind === 'inventory' && (
