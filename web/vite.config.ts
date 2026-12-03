@@ -42,9 +42,9 @@ function localApiPlugin(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // 載入 .env 中非 VITE_ 開頭的變數（ANTHROPIC_API_KEY、LLM_MODEL…）給本機 API 使用
+  // 載入 .env 中非 VITE_ 開頭的變數（GEMINI_API_KEY、ANTHROPIC_API_KEY…）給本機 API 使用
   const env = loadEnv(mode, process.cwd(), '')
-  for (const key of ['ANTHROPIC_API_KEY', 'LLM_MODEL', 'LLM_EFFORT']) {
+  for (const key of ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_THINKING_LEVEL', 'LLM_PROVIDER', 'ANTHROPIC_API_KEY', 'LLM_MODEL', 'LLM_EFFORT']) {
     if (env[key] && !process.env[key]) process.env[key] = env[key]
   }
   return {

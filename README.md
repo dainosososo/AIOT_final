@@ -121,25 +121,30 @@ Demo 情境：「為新進學生準備一台深度學習工作站」
 
 本專案已實作一套可直接在本地執行的 React + TypeScript 互動式前端系統（位於 `web/`）。系統內建 [sample_assets.csv](./data/sample_assets.csv)、[market_listings.csv](./data/market_listings.csv)、[std_class_table.csv](./knowledge/std_class_table.csv) 與 [rules.yaml](./knowledge/rules.yaml) 的資料與確定性規則引擎，使用者無需先架設資料庫或填入 LLM API 金鑰，即可直接透過「自然語言 AI Agent 對話」或「左側五大模組面板」完成財產管理與採購全流程。
 
-### 〇、接上真正的 LLM（Claude tool calling）
+### 〇、接上真正的 LLM（Gemini／Claude tool calling）
 
-Agent 對話工作台現在會呼叫真正的 LLM（預設 Claude Opus 5.5），由 LLM 理解意圖並決定呼叫哪些工具；沒有設定金鑰時會自動退回原本的關鍵字規則模式，Demo 照常可用（畫面右下角會顯示「LLM 模式」或「離線規則模式」）。
+Agent 對話工作台會呼叫真正的 LLM，由 LLM 理解意圖並決定呼叫哪些工具。支援兩家：
+
+- **Google Gemini（預設 `gemini-4-hydrogen`，有免費額度）**：設定 `GEMINI_API_KEY`。
+- **Anthropic Claude（預設 `claude-opus-5-5`，付費）**：設定 `ANTHROPIC_API_KEY`。
+
+兩個都設時優先用 Gemini，也可用 `LLM_PROVIDER=gemini` 或 `LLM_PROVIDER=anthropic` 指定。都沒設、額度用完或 LLM 出錯時，會自動退回原本的關鍵字規則模式，Demo 照常可用（畫面右下角會顯示「LLM 模式」或「離線規則模式」）。
 
 | 元件 | 位置 | 說明 |
 |------|------|------|
-| LLM 代理端點 | `web/api/agent.ts` | Vercel Serverless Function `POST /api/agent`。金鑰只在伺服器端；系統提示詞、工具清單、模型都在這裡決定。 |
-| ReAct 迴圈與工具執行 | `web/src/engine/llmAgent.ts` | 收到 `tool_use` 就用確定性規則引擎 `labEngine.ts` 執行並回傳 `tool_result`，最多 8 輪。 |
+| LLM 代理端點 | `web/api/agent.ts` | Vercel Serverless Function `POST /api/agent`。金鑰只在伺服器端；系統提示詞、工具清單、模型都在這裡決定，Gemini 的格式也在這裡轉換。 |
+| ReAct 迴圈與工具執行 | `web/src/engine/llmAgent.ts` | 收到工具呼叫就用確定性規則引擎 `labEngine.ts` 執行並回傳結果，最多 8 輪。 |
 | 本機開發 | `web/vite.config.ts` | `npm run dev` 時同樣提供 `/api/agent`。 |
 
 LLM 可用的工具（全部唯讀）：`query_inventory`、`valuate_asset`（需財產管理人／PI）、`plan_procurement`（先共享再採購）、`check_procurement_rules`。金額門檻、折舊、法定年限一律由規則引擎計算，LLM 不能自行判斷；LLM 也沒有任何會改帳的工具，借用、採購、報廢仍需使用者按卡片按鈕並經 PI 核准、寫入稽核紀錄。
 
+**取得免費 Gemini 金鑰**：到 [Google AI Studio](https://aistudio.google.com/apikey) 用 Google 帳號登入，按「Create API key」。免費額度有每分鐘／每日次數上限，可在 AI Studio 的 Rate limit 頁面查看。
+
 **設定金鑰**
 
-- 本機：在 `web/.env` 寫入 `ANTHROPIC_API_KEY=sk-ant-...`（`.env` 已在 `.gitignore`），再 `npm run dev`。
-- Vercel：Project → Settings → Environment Variables 新增 `ANTHROPIC_API_KEY`，重新部署即可。
-- 選填：`LLM_MODEL`（預設 `claude-opus-5-5`）、`LLM_EFFORT`（`low`／`medium`／`high`，預設 `medium`）。
-
----
+- 本機：在 `web/.env` 寫入 `GEMINI_API_KEY=...`（`.env` 已在 `.gitignore`），再 `npm run dev`。
+- Vercel：Project → Settings → Environment Variables 新增 `GEMINI_API_KEY`，重新部署即可。
+- 選填：`GEMINI_MODEL`（預設 `gemini-4-hydrogen`）、`GEMINI_THINKING_LEVEL`（`low`／`medium`／`high`，預設 `medium`）、`LLM_MODEL`、`LLM_EFFORT`（Claude 用）。
 
 ### 一、環境需求與啟動步驟
 

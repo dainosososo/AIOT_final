@@ -600,7 +600,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
           </span>
           <span className="mono">
             {agentMode === 'llm'
-              ? 'LLM 模式 · Claude tool calling'
+              ? 'LLM 模式 · tool calling'
               : agentMode === 'offline'
                 ? '離線規則模式（LLM 未連線）'
                 : 'Algorithm 1 · ReAct + Guardrail'}

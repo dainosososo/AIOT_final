@@ -2,7 +2,11 @@
  * LabSteward LLM proxy — Vercel Serverless Function (POST /api/agent)
  *
  * 架構（對應 DESIGN.md ③ Planner & Reasoning Agent）：
- *   - API 金鑰只存在伺服器端環境變數 ANTHROPIC_API_KEY，絕不送到瀏覽器。
+ *   - 支援兩家 LLM：Google Gemini（GEMINI_API_KEY，有免費額度）與 Anthropic Claude（ANTHROPIC_API_KEY）。
+ *     有設 GEMINI_API_KEY 就優先用 Gemini；也可用 LLM_PROVIDER=gemini|anthropic 指定。
+ *   - API 金鑰只存在伺服器端環境變數，絕不送到瀏覽器。
+ *   - 前端與本端點之間一律用 Anthropic Messages 格式（text / tool_use / tool_result 區塊）溝通，
+ *     Gemini 的請求與回應在這裡轉換。
  *   - 系統提示詞、工具定義、模型都由伺服器決定，前端只能送對話內容，
  *     避免此端點被當成任意用途的 LLM 代理。
  *   - 工具本身（查庫存、雙軌殘值、採購門檻）是「確定性規則引擎」，
@@ -14,8 +18,11 @@
  * 本機開發時由 vite.config.ts 的 dev middleware 呼叫同一個 POST()。
  */
 import Anthropic from '@anthropic-ai/sdk';
+import { ApiError as GeminiApiError, GoogleGenAI, type Content, type Part } from '@google/genai';
 
 const MODEL = process.env.LLM_MODEL || 'claude-opus-5-5';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+const GEMINI_THINKING_LEVEL = process.env.GEMINI_THINKING_LEVEL || 'medium';
 const EFFORT = (process.env.LLM_EFFORT || 'medium') as 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 const MAX_MESSAGES = 80;
@@ -119,9 +126,21 @@ function isValidMessages(value: unknown): value is Anthropic.Beta.BetaMessagePar
   );
 }
 
+type Provider = 'gemini' | 'anthropic';
+
+function pickProvider(): Provider | null {
+  const forced = process.env.LLM_PROVIDER?.toLowerCase();
+  if (forced === 'gemini' && process.env.GEMINI_API_KEY) return 'gemini';
+  if (forced === 'anthropic' && process.env.ANTHROPIC_API_KEY) return 'anthropic';
+  if (process.env.GEMINI_API_KEY) return 'gemini';
+  if (process.env.ANTHROPIC_API_KEY) return 'anthropic';
+  return null;
+}
+
 export async function POST(request: Request): Promise<Response> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return json(503, { error: 'NO_API_KEY', message: '伺服器尚未設定 ANTHROPIC_API_KEY。' });
+  const provider = pickProvider();
+  if (!provider) {
+    return json(503, { error: 'NO_API_KEY', message: '伺服器尚未設定 GEMINI_API_KEY 或 ANTHROPIC_API_KEY。' });
   }
 
   const raw = await request.text();
@@ -139,6 +158,12 @@ export async function POST(request: Request): Promise<Response> {
     return json(400, { error: 'BAD_MESSAGES' });
   }
 
+  return provider === 'gemini' ? callGemini(messages) : callClaude(messages);
+}
+
+// ───────────────────────── Anthropic Claude ─────────────────────────
+
+async function callClaude(messages: Anthropic.Beta.BetaMessageParam[]): Promise<Response> {
   const client = new Anthropic();
 
   try {
@@ -147,7 +172,8 @@ export async function POST(request: Request): Promise<Response> {
       max_tokens: 16000,
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       tools: TOOLS,
-      messages,
+      // Gemini 專用的區塊（gemini_raw）不送給 Claude
+      messages: stripGeminiBlocks(messages),
       output_config: { effort: EFFORT },
       // 安全分類器拒答時，由伺服器端自動改用 Anthropic 建議的備援模型重跑
       betas: ['server-side-fallback-2026-07-01'],
@@ -171,6 +197,160 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (error instanceof Anthropic.APIError) {
       return json(502, { error: 'UPSTREAM', message: `LLM 服務錯誤 (${error.status ?? 'network'})` });
+    }
+    throw error;
+  }
+}
+
+function stripGeminiBlocks(messages: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+  const out: Anthropic.Beta.BetaMessageParam[] = [];
+  for (const m of messages) {
+    if (!Array.isArray(m.content)) {
+      out.push(m);
+      continue;
+    }
+    const kept = (m.content as AnyBlock[]).filter((b) => b.type !== 'gemini_raw');
+    if (kept.length > 0) out.push({ ...m, content: kept } as unknown as Anthropic.Beta.BetaMessageParam);
+  }
+  return out;
+}
+
+// ───────────────────────── Google Gemini ─────────────────────────
+
+/**
+ * Gemini 回傳的原始 parts（含 thoughtSignature）放在這個隱藏區塊裡回給前端，
+ * 前端原封不動送回來，下一輪再原樣還給 Gemini（Gemini 3 以後的模型要求帶回 thought signature）。
+ */
+interface GeminiRawBlock {
+  type: 'gemini_raw';
+  parts: Part[];
+}
+
+type AnyBlock = { type: string; [key: string]: unknown };
+
+function toGeminiContents(messages: Anthropic.Beta.BetaMessageParam[]): Content[] {
+  const toolNames = new Map<string, { name: string; callId?: string }>();
+  const contents: Content[] = [];
+
+  for (const m of messages) {
+    const role = m.role === 'assistant' ? 'model' : 'user';
+    if (typeof m.content === 'string') {
+      contents.push({ role, parts: [{ text: m.content }] });
+      continue;
+    }
+    const blocks = m.content as unknown as AnyBlock[];
+    const rawBlock = blocks.find((b) => b.type === 'gemini_raw') as GeminiRawBlock | undefined;
+
+    // 記下每個 tool_use 的名稱，tool_result 轉 functionResponse 時需要
+    for (const b of blocks) {
+      if (b.type === 'tool_use') {
+        toolNames.set(String(b.id), { name: String(b.name), callId: b.gemini_call_id as string | undefined });
+      }
+    }
+
+    if (rawBlock) {
+      contents.push({ role, parts: rawBlock.parts });
+      continue;
+    }
+
+    const parts: Part[] = [];
+    for (const b of blocks) {
+      if (b.type === 'text' && typeof b.text === 'string' && b.text) {
+        parts.push({ text: b.text });
+      } else if (b.type === 'tool_use') {
+        parts.push({ functionCall: { name: String(b.name), args: (b.input ?? {}) as Record<string, unknown> } });
+      } else if (b.type === 'tool_result') {
+        const info = toolNames.get(String(b.tool_use_id));
+        let payload: unknown = b.content;
+        if (typeof payload === 'string') {
+          try {
+            payload = JSON.parse(payload);
+          } catch {
+            /* keep string */
+          }
+        }
+        parts.push({
+          functionResponse: {
+            ...(info?.callId ? { id: info.callId } : {}),
+            name: info?.name ?? 'unknown_tool',
+            response: b.is_error ? { error: payload } : { output: payload },
+          },
+        });
+      }
+      // Claude 的 thinking 區塊對 Gemini 無意義，略過
+    }
+    if (parts.length > 0) contents.push({ role, parts });
+  }
+  return contents;
+}
+
+async function callGemini(messages: Anthropic.Beta.BetaMessageParam[]): Promise<Response> {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+  try {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: toGeminiContents(messages),
+      config: {
+        systemInstruction: SYSTEM_PROMPT,
+        tools: [
+          {
+            functionDeclarations: TOOLS.map((t) => ({
+              name: t.name,
+              description: t.description,
+              parametersJsonSchema: t.input_schema,
+            })),
+          },
+        ],
+        thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL as never },
+        maxOutputTokens: 16000,
+      },
+    });
+
+    const candidate = response.candidates?.[0];
+    const parts: Part[] = candidate?.content?.parts ?? [];
+    const content: AnyBlock[] = [{ type: 'gemini_raw', parts }];
+    let hasToolCall = false;
+
+    parts.forEach((part, i) => {
+      if (part.thought) return;
+      if (part.functionCall) {
+        hasToolCall = true;
+        content.push({
+          type: 'tool_use',
+          id: part.functionCall.id ?? `gemini_call_${Date.now()}_${i}`,
+          name: part.functionCall.name ?? '',
+          input: part.functionCall.args ?? {},
+          gemini_call_id: part.functionCall.id,
+        });
+      } else if (typeof part.text === 'string' && part.text) {
+        content.push({ type: 'text', text: part.text });
+      }
+    });
+
+    const finish = String(candidate?.finishReason ?? '');
+    const blocked = Boolean(response.promptFeedback?.blockReason) || /SAFETY|PROHIBITED|BLOCKLIST|SPII/.test(finish);
+    const stop_reason = hasToolCall
+      ? 'tool_use'
+      : blocked
+        ? 'refusal'
+        : finish === 'MAX_TOKENS'
+          ? 'max_tokens'
+          : 'end_turn';
+
+    return json(200, { content, stop_reason, model: response.modelVersion ?? GEMINI_MODEL });
+  } catch (error) {
+    if (error instanceof GeminiApiError) {
+      if (error.status === 429) {
+        return json(429, { error: 'RATE_LIMIT', message: 'Gemini 免費額度已用完或呼叫太頻繁，請稍後再試。' });
+      }
+      if (error.status === 401 || error.status === 403) {
+        return json(502, { error: 'AUTH', message: 'GEMINI_API_KEY 無效或沒有此模型的使用權限。' });
+      }
+      if (error.status === 400 || error.status === 404) {
+        return json(400, { error: 'BAD_REQUEST', message: `Gemini 請求錯誤：${error.message}` });
+      }
+      return json(502, { error: 'UPSTREAM', message: `Gemini 服務錯誤 (${error.status})` });
     }
     throw error;
   }
