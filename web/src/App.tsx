@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import type Anthropic from '@anthropic-ai/sdk';
 import {
   BookOpen,
   Boxes,
@@ -23,6 +24,7 @@ import {
   INITIAL_LENDINGS,
 } from './data/seedData';
 import { runPlannerAgent } from './engine/agentPlanner';
+import { LlmUnavailableError, runLlmAgent } from './engine/llmAgent';
 import { formatTwd, getRoleLabel } from './engine/labEngine';
 import {
   ApprovalItem,
@@ -72,20 +74,56 @@ export function App() {
     setAuditLogs((prev) => [{ log_id, ts: `2026-12-02 ${nowStr()}`, ...entry }, ...prev]);
   };
 
-  const handleSendMessage = (text: string) => {
+  // LLM 對話紀錄（含 tool_use / tool_result / thinking 區塊），與畫面上的 messages 分開保存
+  const llmHistoryRef = useRef<Anthropic.Beta.BetaMessageParam[]>([]);
+  const [isThinking, setIsThinking] = useState(false);
+  const [agentMode, setAgentMode] = useState<'llm' | 'offline' | 'unknown'>('unknown');
+
+  const handleSendMessage = async (text: string) => {
+    if (isThinking) return;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
       text,
       timestamp: nowStr(),
     };
-    const reply = runPlannerAgent(text, { role, assets });
+    setMessages((prev) => [...prev, userMsg]);
+    setIsThinking(true);
+
+    let reply: Omit<ChatMessage, 'id' | 'timestamp'>;
+    try {
+      const result = await runLlmAgent(text, { role, assets }, llmHistoryRef.current);
+      llmHistoryRef.current = result.history;
+      reply = result.reply;
+      setAgentMode('llm');
+    } catch (err) {
+      // 沒有設定金鑰、離線或 LLM 錯誤時，退回原本的關鍵字規則模式，Demo 仍可運作
+      const reason = err instanceof LlmUnavailableError ? err.message : String(err);
+      const offline = runPlannerAgent(text, { role, assets });
+      reply = {
+        ...offline,
+        traces: [
+          {
+            id: 'offline-0',
+            phase: 'Guardrail',
+            toolName: 'llm_fallback',
+            detail: `LLM 無法使用（${reason}），改用離線關鍵字規則模式回覆。`,
+            status: 'warn',
+          },
+          ...(offline.traces ?? []),
+        ],
+      };
+      setAgentMode('offline');
+    } finally {
+      setIsThinking(false);
+    }
+
     const agentMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
+      id: `a-${Date.now()}`,
       timestamp: nowStr(),
       ...reply,
     };
-    setMessages((prev) => [...prev, userMsg, agentMsg]);
+    setMessages((prev) => [...prev, agentMsg]);
   };
 
   const handleBorrowAsset = (asset: Asset, borrower = 'USER005', endTs = '2026-12-30') => {
@@ -358,6 +396,8 @@ export function App() {
           <AgentChatView
             role={role}
             messages={messages}
+            isThinking={isThinking}
+            agentMode={agentMode}
             onSendMessage={handleSendMessage}
             onBorrowAsset={(a) => handleBorrowAsset(a)}
             onSubmitProcurementApproval={handleSubmitProcurementApproval}

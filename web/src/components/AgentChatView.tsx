@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,6 +21,8 @@ import { downloadDisposalDoc, downloadProcurementDoc } from '../utils/docExport'
 interface AgentChatViewProps {
   role: UserRole;
   messages: ChatMessage[];
+  isThinking?: boolean;
+  agentMode?: 'llm' | 'offline' | 'unknown';
   onSendMessage: (text: string) => void;
   onBorrowAsset: (asset: Asset) => void;
   onSubmitProcurementApproval: (itemQuery: string, quoteVendor: string, amount: number) => void;
@@ -50,6 +52,8 @@ const QUICK_PROMPTS = [
 export const AgentChatView: React.FC<AgentChatViewProps> = ({
   role,
   messages,
+  isThinking = false,
+  agentMode = 'unknown',
   onSendMessage,
   onBorrowAsset,
   onSubmitProcurementApproval,
@@ -60,9 +64,13 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
   const [expandedTraces, setExpandedTraces] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages.length, isThinking]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || isThinking) return;
     onSendMessage(input.trim());
     setInput('');
     setTimeout(() => {
@@ -103,6 +111,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
             key={item.label}
             type="button"
             className="btn btn-sm"
+            disabled={isThinking}
             onClick={() => onSendMessage(item.prompt)}
             style={{ background: 'var(--bg-canvas)' }}
           >
@@ -525,6 +534,15 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
             </div>
           );
         })}
+        {isThinking && (
+          <div
+            className="animate-in"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: 'var(--ink-muted)' }}
+          >
+            <Bot size={14} style={{ color: 'var(--accent)' }} />
+            LabSteward 正在思考並呼叫工具…
+          </div>
+        )}
       </div>
 
       {/* Composer */}
@@ -561,7 +579,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
             onChange={(e) => setInput(e.target.value)}
             placeholder="輸入自然語言指令，例如：「為新進學生準備一台深度學習工作站」或「查詢閒置設備」..."
           />
-          <button type="submit" className="btn btn-primary" disabled={!input.trim()}>
+          <button type="submit" className="btn btn-primary" disabled={!input.trim() || isThinking}>
             <Send size={14} />
             送出
           </button>
@@ -580,7 +598,13 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
             <Wrench size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
             確定性計算由規則引擎（rules.yaml）執行；所有帳務異動需經人工核准並寫入 Audit Log。
           </span>
-          <span className="mono">Algorithm 1 · ReAct + Guardrail</span>
+          <span className="mono">
+            {agentMode === 'llm'
+              ? 'LLM 模式 · tool calling'
+              : agentMode === 'offline'
+                ? '離線規則模式（LLM 未連線）'
+                : 'Algorithm 1 · ReAct + Guardrail'}
+          </span>
         </div>
       </form>
     </div>
