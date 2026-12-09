@@ -1,0 +1,224 @@
+% LabSteward -- IEEE conference paper draft (IEEEtran, conference mode)
+% Target venues: ICEIB 2027, IEEE ICCE-TW 2027 (2-page version in a separate file), IQIM 2027.
+% Compile: pdflatex labsteward_ieee && bibtex is NOT needed (references are inline).
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{LabSteward: A Regulation-Aware LLM Agent with Deterministic Tools for University Laboratory Asset Management and Procurement}
+
+% TODO(authors): replace with the official English names, department, university, city and e-mail of each member.
+\author{
+\IEEEauthorblockN{Author 1, Author 2, Author 3, Author 4, Author 5}
+\IEEEauthorblockA{\textit{Department of Computer Science and Information Engineering} \\
+\textit{\{University Name\}}\\
+\{City\}, Taiwan \\
+\{corresponding-author e-mail\}}
+}
+
+\maketitle
+
+\begin{abstract}
+University laboratories hold large numbers of publicly funded instruments and computers, yet equipment is often bought while identical assets sit idle, used without being recorded, and kept after it is broken. Campus property systems mostly record assets but cannot answer questions such as ``is there an idle GPU workstation I can borrow?'' or ``what is this oscilloscope still worth?'', while general-purpose large language model (LLM) chatbots hallucinate numbers and do not know public-procurement thresholds. This paper presents LabSteward, a domain AI agent for laboratory asset management and procurement in Taiwanese public universities. An LLM (Google Gemini or Anthropic Claude) acts only as a natural-language planner in a ReAct-style tool-calling loop; every number and every compliance decision comes from a deterministic rule engine driven by a configurable rule file. The agent enforces a \emph{share-before-buy} policy that checks idle inventory before any purchase, computes a dual-track residual value (statutory book value and a market-value range), classifies purchases by procurement thresholds with a split-order warning, and restricts state-changing actions to role-based, human-approved, audited workflows. We implemented the system as a web prototype with four read-only tools, a server-side LLM proxy, and an offline fallback planner, and deployed it publicly. A case study on a synthetic eight-asset inventory shows the end-to-end behaviour. A quantitative evaluation is planned as future work.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI agent, large language model, tool calling, asset management, public procurement, human-in-the-loop
+\end{IEEEkeywords}
+
+\section{Introduction}
+Under-utilisation of research equipment is a long-standing public problem. A 2013 Control Yuan investigation of instruments funded by Taiwan's National Science Council found that, in 2009--2011, several facilities at eight national universities had 4--7 instruments with zero utilisation and 61--66 below 60\% utilisation each year \cite{cy2013}. In 2026, South Korea announced a shift from professor-owned laboratory equipment to campus-wide sharing \cite{asiae2026}. At the same time, procurement is moving toward agentic AI \cite{procmag2026}.
+
+In Taiwanese universities, an item with a unit price of at least NT\$10,000 and a service life of at least two years is a \emph{property} that must be recorded, assigned a custodian, and disposed of only according to the minimum service life in the national standard classification of property \cite{yuntech,stdclass}. Purchases are governed by the Government Procurement Act and campus rules; for example, NT\$150,000 or less is a small purchase and NT\$1,500,000 or more reaches the announcement threshold \cite{ntu}. Laboratory members, property custodians and principal investigators (PIs) rarely know these rules in detail.
+
+Four problems follow: (1) \emph{fragmented information}: inventory, lending records and purchase documents live in spreadsheets, paper and campus systems; (2) \emph{opaque value}: book value reflects only statutory life, not whether to repair or replace; (3) \emph{buy first}: there is no mandatory inventory check before requisition, which leads to duplicate purchases; and (4) \emph{high regulatory barrier}: documents are rejected for wrong thresholds or quotation counts.
+
+Generic LLM agents are not a direct fix. Using an LLM as an end-to-end solver in inventory control is costlier than a hybrid design that lets the LLM extract parameters and call a solver \cite{duan}, and tool-using agents are unstable across repeated trials (pass$^{8}$ below 25\% in the $\tau$-retail domain) \cite{taubench}.
+
+This paper makes the following contributions:
+\begin{itemize}
+\item An agent architecture in which the LLM only plans and explains, while four deterministic, read-only tools compute inventory matches, residual values and procurement routes from a configurable rule file.
+\item A share-before-buy procurement flow and a dual-track (book value and market range) valuation that maps each asset to KEEP, TRANSFER, REPAIR or DISPOSE.
+\item A role-based, human-in-the-loop design in which the LLM has no write tools; every state change goes through a PI approval queue and an audit log.
+\item An open-source, publicly deployed prototype with provider-agnostic LLM integration and an offline fallback.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Tool-using LLM agents.} ReAct interleaves reasoning traces and actions and underlies most agent frameworks \cite{react}. $\tau$-bench evaluates agents that must follow domain policies while interacting with users and tools, and introduced the pass$^{k}$ reliability metric \cite{taubench}.
+
+\textbf{Hybrid LLM and solver designs.} Duan \emph{et al.} showed that an LLM that clarifies and extracts parameters and then calls an optimisation solver reduces total inventory cost by 32.1\% compared with an end-to-end LLM, and that giving the LLM complete information does not close the gap \cite{duan}. LabSteward applies the same principle to thresholds, depreciation and service-life checks.
+
+\textbf{Agentic RAG and domain knowledge.} Agentic retrieval-augmented generation lets an agent decide when and what to retrieve \cite{agenticrag}. A lightly structured text database with hybrid retrieval improved top-1 hit rate from 33.3\% to 56.4\% in a materials-processing laboratory \cite{liu}.
+
+\textbf{Shopping agents and entity matching.} DeepShop reports low success for shopping agents on multi-attribute, filtering and sorting queries \cite{deepshop}, and LLM-based product entity matching is sensitive to prompt wording \cite{peeters}.
+
+\textbf{Residual value estimation.} Machine-learning regressors outperform traditional methods for heavy-equipment residual value but depend strongly on pre-processing \cite{huymajer}; listing data suggest annual depreciation of about 14.4\% for laptops with log-linear models fitting electronics better \cite{reznicek}.
+
+Table~\ref{tab:gap} summarises the gap: no prior work combines asset life-cycle management, Taiwanese procurement rules, inventory-first purchasing and auditable human approval in one laboratory-level agent.
+
+\begin{table}[t]
+\caption{Comparison with representative prior work}
+\label{tab:gap}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Work & Tools & Rules & Inventory & Valuation & HITL \\
+\midrule
+ReAct \cite{react} & \checkmark & -- & -- & -- & -- \\
+$\tau$-bench \cite{taubench} & \checkmark & \checkmark & -- & -- & -- \\
+Duan \emph{et al.} \cite{duan} & \checkmark & -- & \checkmark & -- & \checkmark \\
+DeepShop \cite{deepshop} & \checkmark & -- & -- & -- & -- \\
+Huymajer \emph{et al.} \cite{huymajer} & -- & -- & -- & \checkmark & -- \\
+\textbf{LabSteward} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{System Architecture}
+Fig.~\ref{fig:arch} shows the architecture as implemented. The design separates \emph{understanding} (LLM) from \emph{deciding} (deterministic code) and from \emph{committing} (human approval).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{fig_arch.png}
+\caption{Implemented architecture of LabSteward. The LLM sees only tool schemas and tool results; all numbers come from the deterministic rule engine, and only human-approved actions change asset state.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Users and roles}
+Three roles are supported: laboratory member (MEMBER), property custodian (MANAGER) and principal investigator (PI). Role-based access control (RBAC) is enforced inside the tools, not in the prompt: for example, residual valuation requires MANAGER or PI, importing assets and submitting disposals require MANAGER, and only a PI can approve or reject a request.
+
+\subsection{Planner and reasoning agent}
+Each user turn is prefixed with the current role and sent to a server-side endpoint, which holds the API key, the system prompt and the tool schemas. The system prompt states six rules, the most important being that all values must come from tools, that any purchase request must first call the procurement planner (which checks idle inventory), and that the agent has no write permission. The browser runs the ReAct loop: when the LLM returns tool calls, the browser executes them on the rule engine and sends the results back, for at most eight tool rounds. The trace is shown to the user as Thought, Tool Call, Observation and Guardrail steps.
+
+\subsection{Deterministic tools}
+Table~\ref{tab:tools} lists the four tools exposed to the LLM. All are read-only.
+
+\begin{table}[t]
+\caption{Tools exposed to the LLM (all read-only)}
+\label{tab:tools}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.40\columnwidth}p{0.55\columnwidth}@{}}
+\toprule
+Tool & Function \\
+\midrule
+\texttt{query\_inventory} & Filter assets by keyword, ID or status; optional idle-only filter (in stock, working, 30-day utilisation $<$ 20\%). \\
+\texttt{valuate\_asset} & Dual-track residual value and KEEP / TRANSFER / REPAIR / DISPOSE advice; MANAGER or PI only. \\
+\texttt{plan\_procurement} & Share-before-buy: idle-inventory match first, then normalised quotations ranked by 3-year TCO and a threshold route. \\
+\texttt{check\_procurement\_} \texttt{rules} & Threshold route, property-vs-item status, quotation count and split-order warning for a given amount. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Domain knowledge}
+Thresholds and service lives are read from \texttt{rules.yaml} and \texttt{std\_class\_table.csv} so that a regulation change requires editing data, not code. Each tool result carries citations (rule-file keys and regulation clauses) that the LLM is instructed to quote.
+
+\subsection{Decision, output and audit}
+Answers end with action cards (borrow, export a Word draft, submit for approval). Purchases and disposals enter a PI approval queue; approval or rejection updates the asset state and appends an audit record with operator, role, intent, evidence and decision.
+
+\section{Implementation}
+\subsection{Technology stack}
+The prototype is a React 18 and TypeScript single-page application built with Vite. The LLM endpoint is a Vercel serverless function (\texttt{POST /api/agent}); the same handler is mounted as Vite development middleware for local use. Two providers are supported: Google Gemini (default, usable with a free-tier key) and Anthropic Claude. The function converts between the providers' message formats so that the browser loop is provider-agnostic. If no key is configured, the quota is exhausted, or the LLM fails, the system falls back to a keyword and regular-expression planner that calls the same tools, so the demonstration always works. The prototype is deployed at \url{https://aiot-final-puce.vercel.app/} and the source code is public.
+
+\subsection{Dual-track residual value}
+Let $C$ be the acquisition cost, $t$ the elapsed years and $L$ the minimum service life of the asset's category. The book value is a straight-line depreciation with a 5\% floor for working assets:
+\begin{equation}
+V_b = \max\!\left(f\,C,\; C\left(1-0.95\min\!\left(1,\tfrac{t}{L}\right)\right)\right),
+\end{equation}
+where $f=0.05$ if the asset works and $f=0$ otherwise. For the market track, listings of the same category are sorted, and the minimum, middle and maximum asking prices are multiplied by a condition factor (0.92 if working, 0.35 if broken) because asking prices exceed transaction prices. Confidence is HIGH with three or more listings and MEDIUM with one or two; with none, the range is $V_b \pm 15\%$ with LOW confidence. The advice rule is: DISPOSE if broken and $t \ge L$; REPAIR if broken and $t < L$; TRANSFER if working with utilisation below 20\%; otherwise KEEP. Reaching $L$ alone never triggers disposal, following the rule that assets still usable after their minimum life should be kept \cite{stdclass}.
+
+\subsection{Procurement rules}
+For a total amount $A$, the route is small purchase ($A \le$ NT\$150,000), above-small but below announcement (NT\$150,001--1,500,000, price-analysis reminder), or announcement level ($A >$ NT\$1,500,000). A split-order warning is raised when $0.85 \times 150{,}000 < A \le 150{,}000$, i.e., just below the small-purchase ceiling. At least three valid quotations are required.
+
+\subsection{Data}
+All data are synthetic or de-identified: eight assets (desktop, laptops, GPU workstation, oscilloscope, signal generator, switch, printer), second-hand listings, the standard classification table, and the rule file. State is kept in browser memory and resets on reload.
+
+\section{Results and Demonstration}
+Because the formal evaluation has not been run, this section reports a functional case study of the deployed prototype rather than experimental metrics.
+
+\subsection{Case study: a workstation for a new student}
+The request ``prepare a deep-learning workstation for a new student'' (Fig.~\ref{fig:chat}) triggers \texttt{plan\_procurement}. The tool first finds asset A003, an RTX 4090 workstation that is in stock with 15\% utilisation, so the agent recommends borrowing it and offers a one-click borrow card. It still returns three normalised quotations; the lowest 3-year TCO is NT\$125,500 (unit price NT\$118,500), which is routed as a small purchase. Changing the quantity to two moves the route to the above-small tier with a price-analysis reminder. Both paths end in a PI approval request and an audit record.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_chat.jpg}
+\caption{Agent workbench: ReAct trace, share-before-buy warning for idle asset A003, and quotations ranked by 3-year TCO.}
+\label{fig:chat}
+\end{figure}
+
+\subsection{Valuation outputs}
+Table~\ref{tab:val} lists the rule engine's outputs for all eight seed assets (reference date 2026-12-02). The four advice classes are all exercised. A006 has exceeded its five-year minimum life but still works, so it is recommended for TRANSFER instead of disposal, while A008 is broken and has reached its minimum life, so it is the only DISPOSE case. For A001, A003 and A004 the market median is several times the book value, which illustrates why book value alone is a poor basis for repair-or-replace decisions. Fig.~\ref{fig:val} shows the valuation view for A003.
+
+\begin{table}[t]
+\caption{Dual-track valuation of the synthetic inventory (NT\$)}
+\label{tab:val}
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrcl@{}}
+\toprule
+ID & Asset & $t/L$ (yr) & $V_b$ & Mkt.\ median & Conf. & Advice \\
+\midrule
+A001 & Desktop PC & 4.72/5 & 4,644 & 18,400 & M & KEEP \\
+A002 & Laptop & 5.28/5 & 1,900 & 8,740 & H & KEEP \\
+A003 & GPU workstation & 3.89/5 & 31,308 & 87,400 & M & TRANSFER \\
+A004 & Oscilloscope & 8.5/10 & 10,588 & 23,000 & M & TRANSFER \\
+A005 & Signal gen.\ (broken) & 7.21/10 & 5,671 & 5,671 & L & REPAIR \\
+A006 & Laptop & 9/5 & 1,250 & 8,740 & H & TRANSFER \\
+A007 & Network switch & 6.64/5 & 1,100 & 1,100 & L & KEEP \\
+A008 & Printer (broken) & 5/5 & 600 & 600 & L & DISPOSE \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_valuation.jpg}
+\caption{Dual-track valuation view for A003 with citations and second-hand listing evidence.}
+\label{fig:val}
+\end{figure}
+
+\subsection{Guardrails}
+Three guardrail behaviours can be reproduced in the demo: (1) when the role is MEMBER, a valuation or disposal request is blocked by the tool's RBAC check and the agent asks the user to switch roles; (2) the LLM cannot change any record because it has no write tool, so borrowing, purchasing and disposal happen only through cards; and (3) approving the pending disposal of A008 as PI marks it DISPOSED and appends an APPROVAL audit record.
+
+\subsection{Limitations}
+The current prototype has clear limits. No IoT sensing is connected yet, so utilisation is a stored field rather than a measured value. Quotations and listings are simulated, the market model is a rule-based median rather than the planned log-linear or gradient-boosting regressor, and regulations are encoded as rules without a retrieval index. Data are synthetic and held in browser memory. Most importantly, no quantitative evaluation has been performed, so we make no claim about accuracy, reliability or time savings.
+
+\section{Conclusion and Future Work}
+LabSteward shows that a laboratory asset and procurement agent can be built so that the LLM handles language and planning while deterministic tools own every number and rule, and humans own every state change. The prototype implements share-before-buy procurement, dual-track valuation, threshold routing with split-order warnings, RBAC and an audit trail, and it runs with either Gemini or Claude or entirely offline.
+
+Future work includes: (1) an evaluation on about 50 scenario tasks (25 management, 25 procurement) against a manual spreadsheet workflow, an LLM without tools and a RAG-only baseline, measuring task success, pass$^{k}$ with $k=4$, regulation-violation rate, field-extraction F1 and valuation MAPE; (2) IoT integration, such as power or usage sensors and QR or RFID asset tags, to measure utilisation and support inventory checks automatically; (3) a persistent database, OCR invoice import, hybrid BM25 and vector retrieval over regulations, and learned residual-value models; and (4) a user study with laboratory members.
+
+\section*{Acknowledgment}
+% TODO: add course name, instructor and any funding if required.
+The authors thank the course instructor for guidance.
+
+\begin{thebibliography}{00}
+\bibitem{asiae2026} Asia Economy, ``Ministry of Education and Ministry of Science and ICT to promote opening of university research infrastructure,'' May 29, 2026. [Online]. Available: https://view.asiae.co.kr/en/article/2026052912524106923
+\bibitem{cy2013} Control Yuan, ``Investigation report on valuable instruments funded by the National Science Council,'' Taipei, Taiwan, Jan. 25, 2013 (in Chinese).
+\bibitem{procmag2026} Procurement Magazine, ``Agentic AI in procurement: Gartner, Bain, Unilever \& Revolut,'' 2026. [Online]. Available: https://procurementmag.com/news/agentic-ai-in-procurement-gartner-bain-unilever-revolut
+\bibitem{duan} Y. Duan, Y. Hu, and J. Jiang, ``Ask, clarify, optimize: Human-LLM agent collaboration for smarter inventory control,'' arXiv:2601.00121.
+\bibitem{deepshop} Y. Lyu, X. Zhang, L. Yan, M. de Rijke, Z. Ren, and X. Chen, ``DeepShop: A benchmark for deep research shopping agents,'' arXiv:2506.02839, 2025.
+\bibitem{taubench} S. Yao, N. Shinn, P. Razavi, and K. Narasimhan, ``$\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains,'' arXiv:2406.12045, 2024.
+\bibitem{peeters} R. Peeters, A. Steiner, and C. Bizer, ``Entity matching using large language models,'' in \emph{Proc. EDBT}, 2025.
+\bibitem{agenticrag} A. Singh, A. Ehtesham, S. Kumar, and T. Talaei Khoei, ``Agentic retrieval-augmented generation: A survey on agentic RAG,'' arXiv:2501.09136, 2025.
+\bibitem{liu} Y. Liu \emph{et al.}, ``Language-native materials processing design by lightly structured text database and reasoning large language model,'' arXiv:2509.06093, 2025.
+\bibitem{huymajer} M. Huymajer, P. Filzmoser, A. Mazak-Huemer, L. Winkler, and H. Kraxner, ``Opportunities and pitfalls of regression algorithms for predicting the residual value of heavy equipment: A comparative analysis,'' \emph{Eng. Appl. Artif. Intell.}, vol. 141, Art. no. 109599, 2025.
+\bibitem{reznicek} T. \v{R}ezn\'{i}\v{c}ek and T. Krop\'{i}k, ``The effect of age and selected characteristics on the asking price of movable property,'' Institute of Technology and Business in \v{C}esk\'{e} Bud\v{e}jovice, n.d.
+\bibitem{react} S. Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{Proc. ICLR}, 2023.
+\bibitem{yuntech} National Yunlin University of Science and Technology, ``Property management regulations'' (in Chinese).
+\bibitem{stdclass} Directorate-General of Budget, Accounting and Statistics, Executive Yuan, ``General description of the standard classification of property'' (in Chinese).
+\bibitem{ntu} Office of General Affairs, National Taiwan University, ``Requisition operating guidelines (ISO),'' Mar. 17, 2023 (in Chinese).
+\end{thebibliography}
+
+\end{document}

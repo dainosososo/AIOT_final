@@ -7,6 +7,38 @@
 |------|------|
 | 課程 | 物聯網（IoT）期末專題 |
 | 組員 | 潘兆邠、邱冠霖、林浚偉、張皓崴、黃翊豪 |
+| **Demo 網站** | **https://aiot-final-puce.vercel.app/** |
+| **Demo 影片（YouTube）** | _待上傳後補上連結_（腳本：[docs/video_script.md](./docs/video_script.md)） |
+| **會議論文初稿** | [`docs/paper/`](./docs/paper/)（IEEE conference 格式） |
+
+> 打開 Demo 網站後，點上方「**Demo：準備深度學習工作站**」即可看到完整的 Agent 推理流程；
+> 左下角可切換 **實驗室成員／財產管理人／指導教授（PI）** 三種角色。
+
+---
+
+## 畫面截圖
+
+| Agent 對話工作台（ReAct 軌跡 + 先共享再採購） | 殘值與報廢評估（雙軌殘值） |
+|:---:|:---:|
+| ![Agent 對話工作台](docs/images/01-agent-chat.jpg) | ![殘值與報廢評估](docs/images/04-valuation.jpg) |
+| **財產清冊與借用（M1・M2）** | **採購與比價精靈（P1–P4）** |
+| ![財產清冊與借用](docs/images/02-inventory.jpg) | ![採購與比價精靈](docs/images/03-procurement.jpg) |
+| **人工核准與稽核（⑦・⑧）** | |
+| ![人工核准與稽核](docs/images/05-audit.jpg) | |
+
+---
+
+## 目前實作狀態（誠實揭露）
+
+| 部分 | 狀態 |
+|------|------|
+| `web/` React + TypeScript 前端、確定性規則引擎（`labEngine.ts`） | ✅ 已完成，可線上使用 |
+| LLM Tool Calling（Gemini／Claude，`web/api/agent.ts` + `llmAgent.ts`） | ✅ 已完成；未設金鑰時自動退回關鍵字規則模式 |
+| Word（.doc）採購清單／報廢草稿匯出、RBAC、人工核准、Audit Log | ✅ 已完成（前端原型） |
+| 資料 | ⚠️ 合成／去識別化資料（8 筆財產、二手掛牌樣本），存在瀏覽器記憶體，重新整理即重置 |
+| IoT 感測器（使用率自動收集、標籤盤點） | ⏳ 尚未接上真實裝置，使用率為資料表欄位 |
+| Python 後端（`agent/`、`tools/`、`app/`）、RAG 向量檢索、LightGBM 殘值模型 | ⏳ 規劃中（目前為 stub） |
+| 50 題情境評估（pass^k、法規違規率等，`eval/`） | ⏳ 尚未執行，目前沒有實驗數據 |
 
 ---
 
@@ -85,35 +117,33 @@ labsteward/
 
 ---
 
-## Installation（預定）
+## 快速開始（Quick Start）
 
-> 此區段為預定指令，程式完成後更新。
+**方法 1：直接用線上 Demo** → https://aiot-final-puce.vercel.app/
+
+**方法 2：在自己電腦執行**（需要 Node.js 18 以上）
 
 ```bash
-git clone https://github.com/hiskdk/AIOT-Final.git labsteward
-cd labsteward
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+git clone https://github.com/Kouou24/AIOT_final.git
+cd AIOT_final/web
+npm install
+npm run dev          # 開啟 http://localhost:5173
+```
+
+想接上真正的 LLM：在 `web/.env` 寫入 `GEMINI_API_KEY=你的金鑰`（免費金鑰可在 [Google AI Studio](https://aistudio.google.com/apikey) 取得），重新執行 `npm run dev`。沒有金鑰也能用，會自動使用離線規則模式。
+
+**部署到 Vercel**：Import 這個 repo → Root Directory 設為 `web` → Framework 選 Vite → Environment Variables 加上 `GEMINI_API_KEY` → Deploy。`web/vercel.json` 已設定好安裝與建置指令。
+
+### Python 後端與評估（規劃中）
+
+> 以下為原規劃的 Python 版本指令，對應程式目前仍是 stub，尚無法執行。
+
+```bash
 pip install -r requirements.txt
-playwright install chromium
-cp .env.example .env             # 填入 LLM API 金鑰
-python -m db.init --sample       # 建立 SQLite（合成資料）
-streamlit run app/streamlit_app.py
-```
-
----
-
-## How to Run（預定）
-
-```bash
-# 執行評估
 python eval/run_eval.py --tasks eval/tasks.jsonl --system labsteward --k 4
-python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_llm --k 4
-python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
 ```
 
-Demo 情境：「為新進學生準備一台深度學習工作站」  
-→ 查庫存 → 比價 → 門檻判定 → 輸出採購清單
+Demo 情境：「為新進學生準備一台深度學習工作站」→ 查庫存 → 比價 → 門檻判定 → 輸出採購清單
 
 ---
 
@@ -355,11 +385,11 @@ npm run dev
 
 | 週次 | 工作項目 | 狀態 |
 |------|----------|------|
-| W1–W2 | Proposal、GitHub、DESIGN.md 初版；法規知識庫與 rules.yaml | ✅ Proposal 階段 |
-| W3–W4 | 財產資料庫、M1 導入、M2 借用登記 | ⏳ Planned |
-| W5–W6 | M3 殘值模型、M4 報廢；二手資料蒐集 | ⏳ Planned |
-| W7–W8 | P1–P4 採購模組、商品比對、文件輸出 | ⏳ Planned |
-| W9–W10 | 實驗評估、Baseline 比較、Final PPT 與 Demo 影片 | ⏳ Planned |
+| W1–W2 | Proposal、GitHub、DESIGN.md 初版；法規知識庫與 rules.yaml | ✅ 完成 |
+| W3–W4 | 財產清冊、M1 導入、M2 借用登記 | ✅ 完成（Web 原型、合成資料） |
+| W5–W6 | M3 雙軌殘值、M4 報廢 | ✅ 完成（規則版；ML 殘值模型規劃中） |
+| W7–W8 | P1–P4 採購模組、比價、文件輸出；接上 LLM Tool Calling | ✅ 完成（比價為模擬報價） |
+| W9–W10 | 實驗評估、Baseline 比較、Final PPT 與 Demo 影片、會議論文初稿 | 🔄 進行中（評估尚未執行） |
 
 ---
 
@@ -375,4 +405,5 @@ npm run dev
 ## 相關文件
 
 - [DESIGN.md](./DESIGN.md)：完整系統設計文件
-- Proposal Document：`labsteward-proposal.pdf`（不含於公開儲存庫）
+- Proposal：[labsteward-proposal.pdf](./labsteward-proposal.pdf)、[專業摘要.pdf](./專業摘要.pdf)
+- 會議論文初稿：[docs/paper/](./docs/paper/)

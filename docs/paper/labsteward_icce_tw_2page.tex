@@ -1,0 +1,80 @@
+% LabSteward -- 2-page version for IEEE ICCE-TW 2027 (max 2 pages incl. figures/references, US Letter, 10 pt, two columns)
+\documentclass[conference,letterpaper]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{LabSteward: A Regulation-Aware LLM Agent for Laboratory Asset Management and Procurement}
+
+% TODO(authors): replace with official English names and affiliation.
+\author{
+\IEEEauthorblockN{Author 1, Author 2, Author 3, Author 4, Author 5}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Information Engineering, \{University Name\}}, \{City\}, Taiwan\\
+\{corresponding-author e-mail\}}
+}
+
+\maketitle
+
+\begin{abstract}
+Laboratory equipment is often purchased while identical assets sit idle, and general-purpose LLM chatbots cannot be trusted with procurement thresholds or depreciation. We present LabSteward, an agent in which an LLM (Gemini or Claude) only plans and explains in a ReAct tool-calling loop, while four deterministic, read-only tools compute inventory matches, dual-track residual values and procurement routes from a configurable rule file. A share-before-buy policy checks idle inventory before any purchase, and all state changes require role-based human approval and are audited. A publicly deployed web prototype and a case study on synthetic data demonstrate the design; quantitative evaluation is future work.
+\end{abstract}
+
+\begin{IEEEkeywords}
+LLM agent, tool calling, asset management, procurement, human-in-the-loop
+\end{IEEEkeywords}
+
+\section{Introduction}
+Under-used research equipment is a long-standing public issue in Taiwan \cite{cy2013}. Campus property systems record assets but cannot answer ``is there an idle GPU I can borrow?'' or ``what is this oscilloscope worth?'', and students rarely know the procurement thresholds (e.g., NT\$150,000 small purchase, NT\$1,500,000 announcement level \cite{ntu}). End-to-end LLM solvers are costlier than hybrid LLM-plus-solver designs \cite{duan} and are unreliable across repeated trials \cite{taubench}. LabSteward therefore lets the LLM handle language while code owns every number and humans own every state change.
+
+\section{System Design}
+Fig.~\ref{fig:arch} shows the implemented system. A React and TypeScript client runs the ReAct loop \cite{react} (at most eight tool rounds); a Vercel serverless function holds the API key, system prompt and tool schemas, and converts between Gemini and Claude formats. If no key is set or the LLM fails, a keyword planner calls the same tools.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_arch.png}
+\caption{LabSteward architecture. The LLM sees only tool schemas and results.}
+\label{fig:arch}
+\end{figure}
+
+The four tools are \texttt{query\_inventory}, \texttt{valuate\_asset}, \texttt{plan\_procurement} and \texttt{check\_procurement\_rules}. RBAC (member, custodian, PI) is enforced inside the tools. The book value is
+$V_b=\max\left(fC,\ C\,(1-0.95\min(1,t/L))\right)$ with cost $C$, age $t$, minimum service life $L$ and floor $f=0.05$ for working assets; the market range uses same-category listings scaled by a condition factor (0.92 working, 0.35 broken). Advice is DISPOSE (broken, $t\ge L$), REPAIR (broken, $t<L$), TRANSFER (utilisation $<20\%$) or KEEP. Purchases are routed by amount, with a split-order warning between 85\% and 100\% of the small-purchase ceiling. The LLM has no write tools: borrowing, purchasing and disposal go through action cards, a PI approval queue and an audit log.
+
+\section{Demonstration}
+For ``prepare a deep-learning workstation for a new student'', \texttt{plan\_procurement} first finds idle asset A003 (RTX 4090, 15\% utilisation) and recommends borrowing; it also ranks three quotations by 3-year TCO (best NT\$125,500), routed as a small purchase, and two units move to the next tier. Table~\ref{tab:val} shows selected valuation outputs: a nine-year-old laptop that still works is kept in service (TRANSFER) rather than disposed of, and only the broken printer past its service life is marked DISPOSE.
+
+\begin{table}[t]
+\caption{Selected dual-track valuations (NT\$, synthetic data)}
+\label{tab:val}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Asset & $t/L$ (yr) & $V_b$ & Mkt.\ median & Advice \\
+\midrule
+A003 GPU wkstn. & 3.89/5 & 31,308 & 87,400 & TRANSFER \\
+A005 Sig.\ gen.\ (broken) & 7.21/10 & 5,671 & 5,671 & REPAIR \\
+A006 Laptop & 9/5 & 1,250 & 8,740 & TRANSFER \\
+A008 Printer (broken) & 5/5 & 600 & 600 & DISPOSE \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Future Work}
+Data and quotations are synthetic, no IoT sensors are connected yet, and no quantitative evaluation has been run. We plan a 50-task benchmark against tool-free LLM and RAG-only baselines (task success, pass$^{k}$, regulation-violation rate), IoT-based utilisation sensing, and learned residual-value models. The prototype is at \url{https://aiot-final-puce.vercel.app/}.
+
+\begin{thebibliography}{00}
+\footnotesize
+\bibitem{cy2013} Control Yuan, ``Investigation report on valuable instruments funded by the National Science Council,'' Jan. 2013 (in Chinese).
+\bibitem{ntu} Office of General Affairs, National Taiwan University, ``Requisition operating guidelines,'' 2023 (in Chinese).
+\bibitem{duan} Y. Duan, Y. Hu, and J. Jiang, ``Ask, clarify, optimize: Human-LLM agent collaboration for smarter inventory control,'' arXiv:2601.00121.
+\bibitem{taubench} S. Yao, N. Shinn, P. Razavi, and K. Narasimhan, ``$\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains,'' arXiv:2406.12045, 2024.
+\bibitem{react} S. Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{Proc. ICLR}, 2023.
+\end{thebibliography}
+
+\end{document}
