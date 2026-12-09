@@ -23,7 +23,7 @@
 
 ## 投稿前一定要補的東西
 
-1. **作者**：把 `Author 1…5`、學校、城市、通訊作者 email 換成正式英文資料（目前是佔位字）。
+1. **作者**：已填入 Chao-Pin Pan（潘兆邠）、Kuan-Lin Chiu（邱冠霖）、Chun-Wei Lin（林浚偉）、Yi-Hao Huang（黃翊豪）、Hao-Wei Chang（張皓崴），單位為 Department of Computer Science and Engineering, National Chung Hsing University, Taichung, Taiwan（中興大學資訊工程學系）。拼音是依常見護照拼法推測，**請每個人核對自己護照上的英文名**。沒有放 email；若會議要求通訊作者 email，再補上。
 2. **致謝**：課程名稱、授課老師、經費（若有）。
 3. **參考文獻**：沿用 proposal 的文獻。請再確認 [4] Duan et al. 的年份（arXiv 編號 2601 表示 2026 年 1 月，proposal 寫 2025），以及 [11] 沒有出版年份。
 4. **實驗數據**：論文**沒有**任何評估數字，Results 只寫系統實際輸出（Table III 的殘值數字是從 Demo 網站直接讀出來的）。若之後跑完 50 題評估，可以把 V-D Limitations 的部分改成實驗結果。
