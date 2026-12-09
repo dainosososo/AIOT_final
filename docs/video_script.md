@@ -57,7 +57,7 @@ Demo 網站：https://aiot-final-puce.vercel.app/
    LabSteward — 實驗室財產管理與採購 AI Agent（IoT 期末專題）
    組員：潘兆邠、邱冠霖、林浚偉、張皓崴、黃翊豪
    Demo 網站：https://aiot-final-puce.vercel.app/
-   GitHub：https://github.com/Kouou24/AIOT_final
+   GitHub：https://github.com/dainosososo/AIOT_final
    ```
 5. 「目標觀眾」選「**否，這不是兒童專屬影片**」。
 6. 「瀏覽權限」選「**不公開**」（有連結的人才能看，適合交作業）或「公開」。
