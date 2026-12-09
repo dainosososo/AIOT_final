@@ -124,7 +124,7 @@ labsteward/
 **方法 2：在自己電腦執行**（需要 Node.js 18 以上）
 
 ```bash
-git clone https://github.com/Kouou24/AIOT_final.git
+git clone https://github.com/dainosososo/AIOT_final.git
 cd AIOT_final/web
 npm install
 npm run dev          # 開啟 http://localhost:5173

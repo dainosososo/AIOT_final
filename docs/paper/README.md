@@ -7,6 +7,8 @@
 | `labsteward_ieee.docx` | 完整版的 Word 可編輯文字（由 LaTeX 轉出，**不是** IEEE 版面，只方便改字） |
 | `fig_arch.png`、`fig_chat.jpg`、`fig_valuation.jpg` | 論文圖檔 |
 
+**程式碼**：https://github.com/dainosososo/AIOT_final
+
 **編譯方式**：最簡單是到 [Overleaf](https://www.overleaf.com) → New Project → Upload Project，把這個資料夾壓成 zip 上傳，按 Recompile。本機則執行 `pdflatex labsteward_ieee.tex`（跑兩次）。
 
 ## 三個會議的格式比較（2026-12-09 查詢）
