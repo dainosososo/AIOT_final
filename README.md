@@ -8,7 +8,7 @@
 | 課程 | 物聯網（IoT）期末專題 |
 | 組員 | 潘兆邠、邱冠霖、林浚偉、張皓崴、黃翊豪 |
 | **Demo 網站** | **https://aiot-final-puce.vercel.app/** |
-| **Demo 影片（YouTube）** | _待上傳後補上連結_（腳本：[docs/video_script.md](./docs/video_script.md)） |
+| **Demo 影片（YouTube）** | <https://www.youtube.com/watch?v=eLZ-4vYsgmk>（約 6 分鐘，線上部署版、Gemini LLM 模式；腳本：[docs/video_script.md](./docs/video_script.md)） |
 | **會議論文初稿** | [`docs/paper/`](./docs/paper/)（IEEE conference 格式） |
 
 > 打開 Demo 網站後，點上方「**Demo：準備深度學習工作站**」即可看到完整的 Agent 推理流程；
