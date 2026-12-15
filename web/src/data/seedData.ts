@@ -98,7 +98,7 @@ export const INITIAL_ASSETS: Asset[] = [
     location: 'Lab1',
     working: 1,
     utilization_30d: 0.05,
-    notes: '超過最低使用年限仍可用',
+    notes: '年數高且使用率偏低，仍可用',
   },
   {
     asset_id: 'A005',

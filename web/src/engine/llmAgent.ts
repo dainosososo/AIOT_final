@@ -15,6 +15,7 @@ import {
   evaluateProcurementRules,
   findMatchingInventory,
   getRoleLabel,
+  isShareable,
   searchMarketQuotes,
 } from './labEngine';
 import { Asset, AssetStatus, ChatMessage, ToolTraceStep, UserRole } from '../types';
@@ -167,7 +168,7 @@ function runTool(name: string, input: Record<string, unknown>, ctx: LlmAgentCont
       const quantity = Math.max(1, Math.floor(Number(input.quantity ?? 1)) || 1);
       const matchingAssets = findMatchingInventory(ctx.assets, itemQuery);
       const idle = matchingAssets.filter(
-        (a) => a.status === 'IN_STOCK' && a.working === 1 && (a.utilization_30d === null || a.utilization_30d < 0.25)
+        isShareable
       );
       const quotes = searchMarketQuotes(itemQuery);
       const best = [...quotes].sort((a, b) => a.tco_3yr - b.tco_3yr)[0];

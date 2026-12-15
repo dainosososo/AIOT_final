@@ -8,7 +8,10 @@
 | 課程 | 物聯網（IoT）期末專題 |
 | 組員 | 潘兆邠、邱冠霖、林浚偉、張皓崴、黃翊豪 |
 | **Demo 網站** | **https://aiot-final-puce.vercel.app/** |
-| **Demo 影片（YouTube）** | <https://www.youtube.com/watch?v=eLZ-4vYsgmk>（約 6 分鐘，線上部署版、Gemini LLM 模式；腳本：[docs/video_script.md](./docs/video_script.md)） |
+| **Final 影片（YouTube）** | 專題簡報 + Demo，超過 10 分鐘：https://www.youtube.com/watch?v=8Tws48q1Nc8 |
+| Demo 片段 | <https://www.youtube.com/watch?v=8Tws48q1Nc8&t=417s>（Final 影片 6:57 起，線上部署版、Gemini LLM 模式） |
+| **Final PPT** | [`docs/final/LabSteward_Final_Presentation.pptx`](./docs/final/LabSteward_Final_Presentation.pptx) |
+| **系統設計** | [DESIGN.md](./DESIGN.md)（架構、資料流、AI 模型、演算法、實作對應、實驗結果、限制） |
 | **會議論文初稿** | [`docs/paper/`](./docs/paper/)（IEEE conference 格式） |
 
 > 打開 Demo 網站後，點上方「**Demo：準備深度學習工作站**」即可看到完整的 Agent 推理流程；
@@ -23,8 +26,8 @@
 | ![Agent 對話工作台](docs/images/01-agent-chat.jpg) | ![殘值與報廢評估](docs/images/04-valuation.jpg) |
 | **財產清冊與借用（M1・M2）** | **採購與比價精靈（P1–P4）** |
 | ![財產清冊與借用](docs/images/02-inventory.jpg) | ![採購與比價精靈](docs/images/03-procurement.jpg) |
-| **人工核准與稽核（⑦・⑧）** | |
-| ![人工核准與稽核](docs/images/05-audit.jpg) | |
+| **人工核准與稽核（⑦・⑧）** | **相關研究與技術路徑** |
+| ![人工核准與稽核](docs/images/05-audit.jpg) | ![相關研究](docs/images/06-research.jpg) |
 
 ---
 
@@ -37,15 +40,32 @@
 | Word（.doc）採購清單／報廢草稿匯出、RBAC、人工核准、Audit Log | ✅ 已完成（前端原型） |
 | 資料 | ⚠️ 合成／去識別化資料（8 筆財產、二手掛牌樣本），存在瀏覽器記憶體，重新整理即重置 |
 | IoT 感測器（使用率自動收集、標籤盤點） | ⏳ 尚未接上真實裝置，使用率為資料表欄位 |
-| Python 後端（`agent/`、`tools/`、`app/`）、RAG 向量檢索、LightGBM 殘值模型 | ⏳ 規劃中（目前為 stub） |
-| 50 題情境評估（pass^k、法規違規率等，`eval/`） | ⏳ 尚未執行，目前沒有實驗數據 |
+| Python 骨架（`agent/`、`tools/`、`app/`、`db/`） | ⏸ 提案階段的骨架，未實作；對應功能已改在 `web/` 完成 |
+| RAG 向量檢索、OCR、機器學習殘值模型 | ⏳ 未實作（未來工作） |
+| 50 題情境評估（`eval/`） | ✅ 已執行（2026-12-15），結果見下方 |
+
+---
+
+## 實驗結果摘要
+
+50 題情境任務（管理 25、採購 25），LLM 系統每題重跑 4 次，全部欄位正確才算成功。
+
+| 系統 | 任務成功率 | pass^4 | 錯誤放行率 |
+|------|---:|---:|---:|
+| 離線規則 Planner（修正缺陷後） | 60.0% | — | 10.0% |
+| 純 LLM（資料與規則全放進提示詞，無工具） | 94.0% | 92.0% | 0.0% |
+| **LLM + LabSteward 工具** | **96.5%** | **94.0%** | **0.0%** |
+
+有無工具的差距很小，不足以宣稱準確率明顯提升；資料為合成、題目由開發者設計，模型為 `claude-haiku-5-5`（線上版使用 Gemini，未量化）。完整方法、分析與限制見 [DESIGN.md 第 11 章](./DESIGN.md#11-experiments--results實驗與結果) 與 [eval/README.md](./eval/README.md)。
+
+**資料來源**：`data/` 為團隊自製的合成資料（8 筆財產、10 筆模擬掛牌），不含真實財產或個資；規則依公開法規整理，來源見 DESIGN.md 第 14 章。
 
 ---
 
 ## 專題簡介
 
 大學實驗室長期面臨「買了不用、用了不登記、壞了不報廢」的困境。  
-**LabSteward** 是一個整合 LLM、RAG、規則引擎與確定性分析工具的 **Domain AI Agent**，能夠：
+**LabSteward** 是一個整合 LLM、規則引擎與確定性分析工具的 **Domain AI Agent**（RAG 為未來工作），能夠：
 
 - 以自然語言查詢財產清冊與借用狀態
 - 採購前強制查詢庫存與閒置資源（先共享，再採購）
@@ -75,45 +95,28 @@
 
 ## 儲存庫結構
 
+```text
+AIOT_final/
+├── README.md              # 專題介紹、安裝、執行、Demo
+├── DESIGN.md              # 本文件
+├── web/                   # ★ 實際系統（React + TypeScript + Vercel Function）
+│   ├── api/agent.ts           # LLM 端點：系統提示詞、工具定義、Gemini／Claude 轉換
+│   └── src/
+│       ├── engine/llmAgent.ts     # ReAct 迴圈與工具執行
+│       ├── engine/agentPlanner.ts # 離線規則 Planner
+│       ├── engine/labEngine.ts    # 確定性規則引擎
+│       ├── components/*.tsx       # 七個頁面
+│       ├── data/                  # 合成資料、文獻資料
+│       └── utils/docExport.ts     # Word (.doc) 匯出
+├── knowledge/             # rules.yaml、std_class_table.csv
+├── data/                  # 合成財產清冊、模擬掛牌
+├── eval/                  # ★ 50 題情境評估（可重跑）
+├── docs/final/            # Final PPT
+├── docs/paper/            # 會議論文初稿
+└── agent/ tools/ app/ db/ # 提案階段的 Python 骨架，未實作
 ```
-labsteward/
-├── README.md
-├── DESIGN.md                      # 系統設計文件（持續維護）
-├── agent/
-│   ├── planner.py                 # Planner Agent（③）[Planned]
-│   ├── management_agent.py        # 管理子 Agent M1–M4 [Planned]
-│   ├── procurement_agent.py       # 採購子 Agent P1–P4 [Planned]
-│   └── guardrail.py               # 規則檢核與人工審核（⑦）[Planned]
-├── tools/
-│   ├── inventory.py               # query_inventory [Planned]
-│   ├── lending.py                 # 借用／租用 [Planned]
-│   ├── valuation.py               # 雙軌殘值（M3）[Planned]
-│   ├── web_search.py              # Playwright 搜尋 [Planned]
-│   ├── docgen.py                  # Word / Excel 輸出 [Planned]
-│   ├── ingest.py                  # OCR 欄位抽取（M1）[Planned]
-│   ├── entity_match.py            # 商品實體比對 [Planned]
-│   ├── rag.py                     # 混合檢索 BM25 + 向量 [Planned]
-│   └── audit.py                   # Audit Log [Planned]
-├── knowledge/
-│   ├── regulations/               # 法規與校內規範（切塊來源）
-│   ├── rules.yaml                 # 門檻與年限規則（可設定）
-│   └── std_class_table.csv        # 財物標準分類（最低使用年限）
-├── db/
-│   └── schema.sql                 # SQLite 資料表定義 [Planned]
-├── data/
-│   ├── sample_assets.csv          # 去識別化／合成財產清冊
-│   └── market_listings.csv        # 二手掛牌資料（模擬）
-├── eval/
-│   ├── tasks.jsonl                # 情境任務與標準答案（約 50 題）[Planned]
-│   ├── run_eval.py                # 評估腳本 [Planned]
-│   └── metrics.py                 # 指標計算 [Planned]
-└── app/
-    └── streamlit_app.py           # Web 介面 [Planned]
-└── web/                           # React + TypeScript 互動式前端（已可執行）
-    ├── src/components/            # 對話工作台、庫存、採購、殘值、稽核頁面
-    ├── src/engine/                # Planner Agent 與確定性規則引擎
-    └── src/utils/docExport.ts     # Word (.doc) 採購／報廢草稿匯出
-```
+
+架構編號與檔案的完整對應見 DESIGN.md 9.2。
 
 ---
 
@@ -134,14 +137,15 @@ npm run dev          # 開啟 http://localhost:5173
 
 **部署到 Vercel**：Import 這個 repo → Root Directory 設為 `web` → Framework 選 Vite → Environment Variables 加上 `GEMINI_API_KEY` → Deploy。`web/vercel.json` 已設定好安裝與建置指令。
 
-### Python 後端與評估（規劃中）
-
-> 以下為原規劃的 Python 版本指令，對應程式目前仍是 stub，尚無法執行。
+### 執行測試與評估
 
 ```bash
-pip install -r requirements.txt
-python eval/run_eval.py --tasks eval/tasks.jsonl --system labsteward --k 4
+cd web && npm install && npm run build && cd ..   # 型別檢查與建置
+python eval/make_tasks.py                         # 產生 50 題與標準答案
+python eval/run_eval.py --system planner          # 免金鑰，數秒完成
 ```
+
+LLM 評估指令與前置需求見 [eval/README.md](./eval/README.md)。
 
 Demo 情境：「為新進學生準備一台深度學習工作站」→ 查庫存 → 比價 → 門檻判定 → 輸出採購清單
 
@@ -215,7 +219,7 @@ npm run dev
 #### 1. 畫面結構說明
 - **左側導覽列（Navigation Rail）**：
   - 頂部為 **LabSteward** 系統識別標誌。
-  - 中段為五大系統模組切換按鈕，右側標記對應架構編號（`③ ReAct`、`M1 · M2`、`P1 – P4`、`M3 · M4`、`⑦ · ⑧`）；當有待審申請時，「人工核准與稽核」右側會顯示**待核准筆數徽章**。
+  - 中段為系統模組切換按鈕（五大功能模組，加上相關研究與使用說明），右側標記對應架構編號（`③ ReAct`、`M1 · M2`、`P1 – P4`、`M3 · M4`、`⑦ · ⑧`）；當有待審申請時，「人工核准與稽核」右側會顯示**待核准筆數徽章**。
   - 底部為 **RBAC 角色切換器**，可一鍵切換操作身份。
 - **頂部狀態列（Top Bar）**：顯示目前所在頁面名稱、模組標籤、目前身份（`目前身份：...`），以及待核准快速跳轉按鈕。
 - **右下角通知列（Toast）**：每次借用、歸還、建檔、送審或核准完成後，會在右下角跳出即時確認提示。
@@ -297,8 +301,8 @@ npm run dev
 4. **P4 採購法規門檻檢核（確定性規則）**：
    - 依 `knowledge/rules.yaml` 自動計算總金額並判定級距：
      - `≤ NT$150,000`：**小額採購**
-     - `NT$150,001 – 1,500,000`：**逾小額未達公告金額**（自動顯示須附價格分析提醒）
-     - `> NT$1,500,000`：**達公告金額採購**（自動顯示須辦理公開招標公告提醒）
+     - `NT$150,001 – 1,499,999`：**逾小額未達公告金額**（自動顯示須附價格分析提醒）
+     - `≥ NT$1,500,000`：**達公告金額採購**（自動顯示須辦理公開招標公告提醒）
    - 若金額落在小額採購上限的 85%–100%（例如 `NT$127,500 – NT$150,000`），系統會自動亮起**防拆單檢核提醒**（引用《政府採購法》第 14 條）。
    - 點擊「**輸出 Word 採購申請清單 (.doc)**」可立即下載含比價表與法規引用的 Word 文件；點擊「**送交指導教授 (PI) 人工核准**」則會建立待審單並進入稽核佇列。
 
@@ -389,7 +393,7 @@ npm run dev
 | W3–W4 | 財產清冊、M1 導入、M2 借用登記 | ✅ 完成（Web 原型、合成資料） |
 | W5–W6 | M3 雙軌殘值、M4 報廢 | ✅ 完成（規則版；ML 殘值模型規劃中） |
 | W7–W8 | P1–P4 採購模組、比價、文件輸出；接上 LLM Tool Calling | ✅ 完成（比價為模擬報價） |
-| W9–W10 | 實驗評估、Baseline 比較、Final PPT 與 Demo 影片、會議論文初稿 | 🔄 進行中（評估尚未執行） |
+| W9–W10 | 實驗評估、Baseline 比較、Final PPT 與影片、會議論文初稿 | ✅ 完成（人工流程、純 RAG 對照與消融未做） |
 
 ---
 

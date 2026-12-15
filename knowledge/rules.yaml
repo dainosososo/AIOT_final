@@ -21,7 +21,7 @@ asset_definition:
 # 採購金額門檻 [15]（以臺大請購規範為例）
 procurement:
   small_purchase_max_twd: 150000           # 小額採購：單位主管核准即可逕洽廠商
-  announcement_threshold_twd: 1500000      # 公告金額：須附價格分析
+  announcement_threshold_twd: 1500000      # 公告金額：達此金額（含）以上，須附價格分析
   audit_threshold_twd: TBD                 # 查核金額（待確認）
   major_procurement_threshold_twd: TBD     # 巨額採購門檻（待確認）
   require_price_analysis_at_or_above_announcement: true  # 達公告金額須附價格分析 [15]
@@ -34,7 +34,7 @@ agent_policy:
   max_relax_iterations: TBD        # K_max：比價放寬重搜最大次數（TBD）
   split_order_window_days: TBD     # 拆單偵測比對期間（天數，TBD）
   uncertainty_threshold: TBD       # tau：不確定度門檻（TBD）
-  min_utilization_rate: TBD        # u_min：閒置使用率門檻（TBD）
+  min_utilization_rate: 0.20       # u_min：閒置使用率門檻（近 30 天，系統設計參數）
 
 # 需人工核准的動作（FR-11）
 approvals:

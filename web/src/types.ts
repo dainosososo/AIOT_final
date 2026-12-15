@@ -146,4 +146,4 @@ export interface ChatMessage {
     | { kind: 'lending_created'; lending: LendingRecord; assetName: string };
 }
 
-export type NavTab = 'chat' | 'inventory' | 'procurement' | 'valuation' | 'audit' | 'guide';
+export type NavTab = 'chat' | 'inventory' | 'procurement' | 'valuation' | 'audit' | 'guide' | 'research';

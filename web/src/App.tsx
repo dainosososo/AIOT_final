@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type Anthropic from '@anthropic-ai/sdk';
 import {
+  BookMarked,
   BookOpen,
   Boxes,
   CheckCircle2,
@@ -16,6 +17,7 @@ import { AuditView } from './components/AuditView';
 import { GuideView } from './components/GuideView';
 import { InventoryView } from './components/InventoryView';
 import { ProcurementView } from './components/ProcurementView';
+import { ResearchView } from './components/ResearchView';
 import { ValuationView } from './components/ValuationView';
 import {
   INITIAL_APPROVALS,
@@ -306,6 +308,7 @@ export function App() {
       icon: <ClipboardCheck size={16} />,
       badge: pendingCount > 0 ? pendingCount : undefined,
     },
+    { id: 'research', label: '相關研究與技術路徑', module: 'Related Work', icon: <BookMarked size={16} /> },
     { id: 'guide', label: '使用說明與權限', module: 'Guide', icon: <BookOpen size={16} /> },
   ];
 
@@ -439,6 +442,7 @@ export function App() {
                 onDecideApproval={handleDecideApproval}
               />
             )}
+            {activeTab === 'research' && <ResearchView />}
             {activeTab === 'guide' && (
               <GuideView
                 role={role}

@@ -1,44 +1,38 @@
-# eval — 評估模組
+# eval — 50 題情境評估
 
-> **狀態：Proposal 階段，評估任務設計中，尚未實作。**
-
-本資料夾包含 LabSteward 的評估框架（DESIGN.md 第 11 章）：
-
-| 檔案 | 功能 | 狀態 |
-|------|------|------|
-| `tasks.jsonl` | 情境任務與標準答案（約 50 題） | ☐ Planned |
-| `run_eval.py` | 評估腳本 | ☐ Planned |
-| `metrics.py` | 指標計算 | ☐ Planned |
-
-## 實驗設計（DESIGN.md 第 11.1 章）
-
-**Dataset**：
-- 本實驗室財產清冊（去識別化）
-- 合成財產與借用紀錄
-- 二手市場掛牌資料（筆電、螢幕、GPU、量測儀器）
-- 約 50 題情境任務（管理 25 題、採購 25 題），人工標註正確答案與應引用法規
-
-**Baselines**：
-- B1：人工 Excel 流程
-- B2：單一 LLM 端到端（無工具）
-- B3：純 RAG 問答（有法規、無工具）
-
-## 評估指標（DESIGN.md 第 11.2 章）
-
-| 指標 | 說明 |
+| 檔案 | 功能 |
 |------|------|
-| 任務成功率 | 最終輸出符合標註答案的比例 |
-| pass^4 | 同一任務重跑 4 次皆成功的比例（穩定度） |
-| 欄位抽取 F1 | M1 從發票抽取欄位的 F1 |
-| 殘值 MAPE | 市場價值預測的平均絕對百分比誤差 |
-| 法規違規率 | 輸出違反 rules.yaml 的情境比例 |
-| 錯誤放行率 | 應被攔截卻被放行的比例 |
-| 證據正確性 | 引用條文是否正確支持結論 |
-| 作業時間 | 輸入到產出文件的平均時間 |
+| `make_tasks.py` | 從 `data/`、`knowledge/` 獨立計算標準答案，產生 `tasks.jsonl` |
+| `tasks.jsonl` | 50 題（M01–M25 管理、P01–P25 採購） |
+| `bridge.mjs` | 讓 Python 執行 `web/` 裡實際上線的 TypeScript 工具 |
+| `run_eval.py` | 執行受測系統並存結果 |
+| `metrics.py` | 評分與指標 |
+| `results/` | 原始回答與摘要 |
 
-## TODO
+## 執行
 
-- [ ] 設計並標註 50 題情境任務（tasks.jsonl）
-- [ ] 實作 run_eval.py（支援 `--tasks`、`--system`、`--k` 參數）
-- [ ] 實作 metrics.py（各指標計算）
-- [ ] 確立消融實驗設計（逐一移除規則引擎、RAG、人工核准、先查庫存）
+需要 Python 3.10+、Node.js 18+，並先在 `web/` 執行 `npm install`。
+
+```bash
+python eval/make_tasks.py
+python eval/run_eval.py --system planner            # 離線規則模式，免金鑰
+python eval/run_eval.py --system agent    --k 4     # LLM + 工具，需已登入的 Claude Code CLI
+python eval/run_eval.py --system llm_only --k 4     # 同一個 LLM，無工具
+python eval/run_eval.py --system deployed --only M04,P02   # 線上 Gemini 版（會用掉免費額度）
+```
+
+## 指標
+
+- **任務成功率**：所有標準欄位都正確的比例。
+- **pass^4**：同一題 4 次全對的比例。
+- **錯誤放行率**：10 題應擋下的情境（越權、拆單、報價不足、不應報廢）被放行的比例。
+
+## 結果檔案
+
+| 檔案 | 內容 |
+|------|------|
+| `results/planner_before.json`、`planner_after.json` | 缺陷 D1–D4 修正前後的離線 Planner |
+| `results/agent.json`、`llm_only.json` | 正式結果（第二輪，k=4） |
+| `results/run1/` | 第一輪：評分器與文字工具協定有瑕疵，保留供查核，不列入結論 |
+
+結果分析與限制見 [DESIGN.md 11.4–11.8](../DESIGN.md#11-experiments--results實驗與結果)。

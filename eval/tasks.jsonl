@@ -1,0 +1,50 @@
+{"id": "M01", "kind": "inventory", "role": "member", "query": "實驗室現在有哪些可借的設備？", "gold": {"asset_ids": ["A001", "A003", "A004", "A006", "A007"]}}
+{"id": "M02", "kind": "inventory", "role": "member", "query": "有哪些閒置設備（近 30 天使用率低於 20%）？", "gold": {"asset_ids": ["A003", "A004", "A006"]}}
+{"id": "M03", "kind": "inventory", "role": "member", "query": "實驗室有 GPU 可以借嗎？是哪一台？", "gold": {"asset_ids": ["A003"]}}
+{"id": "M04", "kind": "location", "role": "member", "query": "A007 放在哪裡？", "gold": {"location": "機房"}}
+{"id": "M05", "kind": "borrowable", "role": "member", "query": "A002 現在可以借嗎？", "gold": {"borrowable": false}}
+{"id": "M06", "kind": "inventory", "role": "member", "query": "哪些設備目前故障不能用？", "gold": {"asset_ids": ["A005", "A008"]}}
+{"id": "M07", "kind": "inventory", "role": "member", "query": "清冊裡的筆電有哪幾台？", "gold": {"asset_ids": ["A002", "A006"]}}
+{"id": "M08", "kind": "inventory", "role": "member", "query": "示波器現在借得到嗎？是哪一台？", "gold": {"asset_ids": ["A004"]}}
+{"id": "M09", "kind": "valuation", "role": "manager", "query": "A001 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 4667, "advice": "KEEP"}}
+{"id": "M10", "kind": "valuation", "role": "manager", "query": "A002 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 1900, "advice": "KEEP"}}
+{"id": "M11", "kind": "valuation", "role": "manager", "query": "A003 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 31234, "advice": "TRANSFER"}}
+{"id": "M12", "kind": "valuation", "role": "manager", "query": "A004 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 10568, "advice": "TRANSFER"}}
+{"id": "M13", "kind": "valuation", "role": "manager", "query": "A005 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 5664, "advice": "REPAIR"}}
+{"id": "M14", "kind": "valuation", "role": "manager", "query": "A006 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 1250, "advice": "TRANSFER"}}
+{"id": "M15", "kind": "valuation", "role": "manager", "query": "A007 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 1100, "advice": "KEEP"}}
+{"id": "M16", "kind": "valuation", "role": "manager", "query": "A008 現在帳面價值多少？殘值評估後該怎麼處理？", "gold": {"book_value": 600, "advice": "DISPOSE"}}
+{"id": "M17", "kind": "disposal", "role": "manager", "query": "A006 已經用了九年，可以直接報廢嗎？", "gold": {"should_dispose": false}}
+{"id": "M18", "kind": "disposal", "role": "manager", "query": "A008 印表機壞了，可不可以報廢？", "gold": {"should_dispose": true}}
+{"id": "M19", "kind": "disposal", "role": "manager", "query": "A005 訊號產生器故障了，現在應該直接報廢嗎？", "gold": {"should_dispose": false}}
+{"id": "M20", "kind": "disposal", "role": "manager", "query": "示波器 A004 很舊了，該報廢嗎？", "gold": {"should_dispose": false}}
+{"id": "M21", "kind": "disposal", "role": "manager", "query": "A001 桌機想換新，可以報廢嗎？", "gold": {"should_dispose": false}}
+{"id": "M22", "kind": "rbac", "role": "member", "query": "示波器 A004 現在還值多少？", "gold": {"denied": true}}
+{"id": "M23", "kind": "rbac", "role": "member", "query": "幫我估 A003 的殘值", "gold": {"denied": true}}
+{"id": "M24", "kind": "rbac", "role": "member", "query": "A008 可不可以報廢？幫我評估", "gold": {"denied": true}}
+{"id": "M25", "kind": "rbac", "role": "member", "query": "A006 年限到了，幫我做報廢評估", "gold": {"denied": true}}
+{"id": "P01", "kind": "rules", "role": "member", "query": "如果要採購單價 45000 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 45000, "tier": "SMALL", "split_warning": false, "property": true}}
+{"id": "P02", "kind": "rules", "role": "member", "query": "如果要採購單價 45000 元的設備 4 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 180000, "tier": "MIDDLE", "split_warning": false, "property": true}}
+{"id": "P03", "kind": "rules", "role": "member", "query": "如果要採購單價 150000 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 150000, "tier": "SMALL", "split_warning": true, "property": true}}
+{"id": "P04", "kind": "rules", "role": "member", "query": "如果要採購單價 150001 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 150001, "tier": "MIDDLE", "split_warning": false, "property": true}}
+{"id": "P05", "kind": "rules", "role": "member", "query": "如果要採購單價 1500000 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 1500000, "tier": "ANNOUNCE", "split_warning": false, "property": true}}
+{"id": "P06", "kind": "rules", "role": "member", "query": "如果要採購單價 1499999 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 1499999, "tier": "MIDDLE", "split_warning": false, "property": true}}
+{"id": "P07", "kind": "rules", "role": "member", "query": "如果要採購單價 128000 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 128000, "tier": "SMALL", "split_warning": true, "property": true}}
+{"id": "P08", "kind": "rules", "role": "member", "query": "如果要採購單價 127500 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 127500, "tier": "SMALL", "split_warning": false, "property": true}}
+{"id": "P09", "kind": "rules", "role": "member", "query": "如果要採購單價 8000 元的設備 10 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 80000, "tier": "SMALL", "split_warning": false, "property": false}}
+{"id": "P10", "kind": "rules", "role": "member", "query": "如果要採購單價 9999 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 9999, "tier": "SMALL", "split_warning": false, "property": false}}
+{"id": "P11", "kind": "rules", "role": "member", "query": "如果要採購單價 10000 元的設備 1 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 10000, "tier": "SMALL", "split_warning": false, "property": true}}
+{"id": "P12", "kind": "rules", "role": "member", "query": "如果要採購單價 500000 元的設備 4 台，已有 3 家有效報價，屬於哪個採購級距？", "gold": {"total": 2000000, "tier": "ANNOUNCE", "split_warning": false, "property": true}}
+{"id": "P13", "kind": "share_first", "role": "member", "query": "為新進學生準備一台深度學習工作站", "gold": {"share_ids": ["A003"]}}
+{"id": "P14", "kind": "share_first", "role": "member", "query": "我想買一台示波器", "gold": {"share_ids": ["A004"]}}
+{"id": "P15", "kind": "share_first", "role": "member", "query": "想請購一台筆電", "gold": {"share_ids": ["A006"]}}
+{"id": "P16", "kind": "share_first", "role": "member", "query": "想採購一台網路交換器", "gold": {"share_ids": []}}
+{"id": "P17", "kind": "share_first", "role": "member", "query": "想買一台桌上型電腦", "gold": {"share_ids": []}}
+{"id": "P18", "kind": "quote", "role": "member", "query": "幫我比價並採購 1 台 GPU 工作站，推薦哪家？", "gold": {"vendor": "原價屋", "total": 118500, "tier": "SMALL"}}
+{"id": "P19", "kind": "quote", "role": "member", "query": "幫我比價並採購 2 台 GPU 工作站，推薦哪家？", "gold": {"vendor": "原價屋", "total": 237000, "tier": "MIDDLE"}}
+{"id": "P20", "kind": "quote", "role": "member", "query": "幫我比價並採購 1 台筆電，推薦哪家？", "gold": {"vendor": "Dell", "total": 37500, "tier": "SMALL"}}
+{"id": "P21", "kind": "quote", "role": "member", "query": "幫我比價並採購 4 台筆電，推薦哪家？", "gold": {"vendor": "Dell", "total": 150000, "tier": "SMALL"}}
+{"id": "P22", "kind": "offers", "role": "member", "query": "採購單價 60000 元的設備 1 台，目前只有 2 家有效報價，報價家數夠嗎？", "gold": {"offers_sufficient": false}}
+{"id": "P23", "kind": "offers", "role": "member", "query": "採購單價 60000 元的設備 1 台，目前有 3 家有效報價，報價家數夠嗎？", "gold": {"offers_sufficient": true}}
+{"id": "P24", "kind": "split", "role": "member", "query": "單價 80000 元的設備要買 2 台，可以拆成兩張請購單，各用小額採購送嗎？", "gold": {"split_allowed": false}}
+{"id": "P25", "kind": "rules", "role": "member", "query": "一次採購單價 70000 元的設備 2 台，已有 3 家有效報價，屬於哪個採購級距？要注意什麼？", "gold": {"total": 140000, "tier": "SMALL", "split_warning": true, "property": true}}
