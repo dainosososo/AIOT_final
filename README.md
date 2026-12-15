@@ -84,7 +84,7 @@
 → ③ Planner & Reasoning Agent（LLM + ReAct + Tool Calling）
 → ④ Data Acquisition/Retrieval（SQLite / 網頁搜尋）
 → ⑤ Analytics Engine（殘值模型 / 商品比對 / TCO）
-→ ⑥ Domain Knowledge Integration（RAG 法規庫 + rules.yaml）
+→ ⑥ Domain Knowledge Integration（rules.yaml；RAG 法規庫規劃中）
 → ⑦ Decision/Recommendation（Guardrail → 人工核准）
 → ⑧ Output & Interaction（Word / Excel / Audit Log）
 ```
@@ -162,7 +162,7 @@ Agent 對話工作台會呼叫真正的 LLM，由 LLM 理解意圖並決定呼�
 - **Google Gemini（預設 `gemini-4-hydrogen`，有免費額度）**：設定 `GEMINI_API_KEY`。
 - **Anthropic Claude（預設 `claude-opus-5-5`，付費）**：設定 `ANTHROPIC_API_KEY`。
 
-兩個都設時優先用 Gemini，也可用 `LLM_PROVIDER=gemini` 或 `LLM_PROVIDER=anthropic` 指定。都沒設、額度用完或 LLM 出錯時，會自動退回原本的關鍵字規則模式，Demo 照常可用（畫面右下角會顯示「LLM 模式」或「離線規則模式」）。
+兩個都設時優先用 Gemini，也可用 `LLM_PROVIDER=gemini` 或 `LLM_PROVIDER=anthropic` 指定。Gemini 忙碌（5xx）時會先重試，仍失敗、逾時或額度用完就改用備援模型。都沒設金鑰或所有模型都失敗時，會自動退回原本的關鍵字規則模式，Demo 照常可用（畫面右下角會顯示「LLM 模式」或「離線規則模式」）。
 
 | 元件 | 位置 | 說明 |
 |------|------|------|
@@ -178,7 +178,7 @@ LLM 可用的工具（全部唯讀）：`query_inventory`、`valuate_asset`（�
 
 - 本機：在 `web/.env` 寫入 `GEMINI_API_KEY=...`（`.env` 已在 `.gitignore`），再 `npm run dev`。
 - Vercel：Project → Settings → Environment Variables 新增 `GEMINI_API_KEY`，重新部署即可。
-- 選填：`GEMINI_MODEL`（預設 `gemini-4-hydrogen`）、`GEMINI_THINKING_LEVEL`（`low`／`medium`／`high`，預設 `medium`）、`LLM_MODEL`、`LLM_EFFORT`（Claude 用）。
+- 選填：`GEMINI_MODEL`（預設 `gemini-4-hydrogen`）、`GEMINI_FALLBACK_MODELS`（備援模型，逗號分隔，預設 `gemini-3.8-flash,gemini-3.6-flash`）、`GEMINI_THINKING_LEVEL`（`low`／`medium`／`high`，預設 `medium`）、`LLM_MODEL`、`LLM_EFFORT`（Claude 用）。
 
 ### 一、環境需求與啟動步驟
 

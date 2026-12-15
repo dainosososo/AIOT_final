@@ -18,15 +18,32 @@
  * 本機開發時由 vite.config.ts 的 dev middleware 呼叫同一個 POST()。
  */
 import Anthropic from '@anthropic-ai/sdk';
-import { ApiError as GeminiApiError, GoogleGenAI, type Content, type Part } from '@google/genai';
+import {
+  ApiError as GeminiApiError,
+  GoogleGenAI,
+  type Content,
+  type GenerateContentResponse,
+  type Part,
+} from '@google/genai';
 
 const MODEL = process.env.LLM_MODEL || 'claude-opus-5-5';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+/** 主要模型忙碌（5xx）、逾時或額度用完（429）時依序改用；設成空字串可關閉備援 */
+const GEMINI_FALLBACK_MODELS = process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.8-flash,gemini-3.6-flash';
+const GEMINI_MODELS = [
+  ...new Set([GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS.split(',').map((m) => m.trim()).filter(Boolean)]),
+];
 const GEMINI_THINKING_LEVEL = process.env.GEMINI_THINKING_LEVEL || 'medium';
 const EFFORT = (process.env.LLM_EFFORT || 'medium') as 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 const MAX_MESSAGES = 80;
 const MAX_BODY_BYTES = 400_000;
+
+// Vercel Function 上限 60 秒（vercel.json），所有重試與備援必須在這之前結束
+const GEMINI_TOTAL_MS = 54_000;
+const GEMINI_ATTEMPT_MS = 25_000;
+const GEMINI_MIN_ATTEMPT_MS = 10_000;
+const GEMINI_RETRY_DELAY_MS = 1_000;
 
 const SYSTEM_PROMPT = `你是 LabSteward，大學實驗室的財產管理 AI Agent。使用者是實驗室成員、財產管理人或指導教授 (PI)，每則使用者訊息開頭會標示其目前角色。
 
@@ -224,6 +241,8 @@ function stripGeminiBlocks(messages: Anthropic.Beta.BetaMessageParam[]): Anthrop
 interface GeminiRawBlock {
   type: 'gemini_raw';
   parts: Part[];
+  /** 產生這段內容的模型；同一輪工具呼叫會優先沿用 */
+  model?: string;
 }
 
 type AnyBlock = { type: string; [key: string]: unknown };
@@ -284,32 +303,90 @@ function toGeminiContents(messages: Anthropic.Beta.BetaMessageParam[]): Content[
   return contents;
 }
 
+/**
+ * 決定嘗試順序。工具呼叫進行到一半時，優先沿用剛才成功的模型，避免每一輪都重等忙碌的主要模型。
+ * 模型名稱來自前端送回的內容，所以只接受伺服器清單內的模型。
+ */
+function geminiModelOrder(messages: Anthropic.Beta.BetaMessageParam[]): string[] {
+  const last = messages[messages.length - 1];
+  const inToolLoop =
+    Array.isArray(last.content) && (last.content as unknown as AnyBlock[]).some((b) => b.type === 'tool_result');
+  const previous = messages[messages.length - 2];
+  if (!inToolLoop || !previous || !Array.isArray(previous.content)) return GEMINI_MODELS;
+  const raw = (previous.content as unknown as AnyBlock[]).find((b) => b.type === 'gemini_raw');
+  const used = GEMINI_MODELS.find((m) => m === raw?.model);
+  return used ? [used, ...GEMINI_MODELS.filter((m) => m !== used)] : GEMINI_MODELS;
+}
+
+class GeminiUnavailableError extends Error {
+  constructor(readonly failures: { model: string; status: number | null }[]) {
+    super('Gemini unavailable');
+  }
+}
+
+/** 5xx 在同一個模型重試一次；仍失敗、逾時、429 或模型不存在（404）就換下一個模型。 */
+async function withGeminiFallback(
+  models: string[],
+  call: (model: string, timeoutMs: number) => Promise<GenerateContentResponse>
+): Promise<{ response: GenerateContentResponse; model: string }> {
+  const deadline = Date.now() + GEMINI_TOTAL_MS;
+  const failures: { model: string; status: number | null }[] = [];
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining < GEMINI_MIN_ATTEMPT_MS) throw new GeminiUnavailableError(failures);
+      try {
+        return { response: await call(model, Math.min(GEMINI_ATTEMPT_MS, remaining)), model };
+      } catch (error) {
+        // 非 ApiError 代表逾時或網路中斷
+        const status = error instanceof GeminiApiError ? error.status : null;
+        const switchable = status === null || status >= 500 || status === 429 || status === 404;
+        // 主要模型的 400／401／403 換模型也沒用；備援模型自己的錯誤則繼續試下一個
+        if (!switchable && failures.length === 0) throw error;
+        console.warn(`[gemini] ${model} failed: ${status ?? 'timeout/network'}`);
+        const retrySameModel = attempt === 0 && status !== null && status >= 500;
+        if (!retrySameModel) {
+          failures.push({ model, status });
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, GEMINI_RETRY_DELAY_MS));
+      }
+    }
+  }
+  throw new GeminiUnavailableError(failures);
+}
+
 async function callGemini(messages: Anthropic.Beta.BetaMessageParam[]): Promise<Response> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const contents = toGeminiContents(messages);
 
   try {
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: toGeminiContents(messages),
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-        tools: [
-          {
-            functionDeclarations: TOOLS.map((t) => ({
-              name: t.name,
-              description: t.description,
-              parametersJsonSchema: t.input_schema,
-            })),
-          },
-        ],
-        thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL as never },
-        maxOutputTokens: 16000,
-      },
-    });
+    const { response, model } = await withGeminiFallback(geminiModelOrder(messages), (model, timeout) =>
+      ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          httpOptions: { timeout },
+          systemInstruction: SYSTEM_PROMPT,
+          tools: [
+            {
+              functionDeclarations: TOOLS.map((t) => ({
+                name: t.name,
+                description: t.description,
+                parametersJsonSchema: t.input_schema,
+              })),
+            },
+          ],
+          thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL as never },
+          maxOutputTokens: 16000,
+        },
+      })
+    );
 
     const candidate = response.candidates?.[0];
     const parts: Part[] = candidate?.content?.parts ?? [];
-    const content: AnyBlock[] = [{ type: 'gemini_raw', parts }];
+    const content: AnyBlock[] = [{ type: 'gemini_raw', parts, model }];
     let hasToolCall = false;
 
     parts.forEach((part, i) => {
@@ -338,16 +415,20 @@ async function callGemini(messages: Anthropic.Beta.BetaMessageParam[]): Promise<
           ? 'max_tokens'
           : 'end_turn';
 
-    return json(200, { content, stop_reason, model: response.modelVersion ?? GEMINI_MODEL });
+    return json(200, { content, stop_reason, model: response.modelVersion ?? model });
   } catch (error) {
-    if (error instanceof GeminiApiError) {
-      if (error.status === 429) {
+    if (error instanceof GeminiUnavailableError) {
+      if (error.failures.length > 0 && error.failures.every((f) => f.status === 429)) {
         return json(429, { error: 'RATE_LIMIT', message: 'Gemini 免費額度已用完或呼叫太頻繁，請稍後再試。' });
       }
+      const detail = error.failures.map((f) => `${f.model}：${f.status ?? '逾時'}`).join('、');
+      return json(502, { error: 'UPSTREAM', message: `Gemini 暫時無法使用（${detail}）` });
+    }
+    if (error instanceof GeminiApiError) {
       if (error.status === 401 || error.status === 403) {
         return json(502, { error: 'AUTH', message: 'GEMINI_API_KEY 無效或沒有此模型的使用權限。' });
       }
-      if (error.status === 400 || error.status === 404) {
+      if (error.status === 400) {
         return json(400, { error: 'BAD_REQUEST', message: `Gemini 請求錯誤：${error.message}` });
       }
       return json(502, { error: 'UPSTREAM', message: `Gemini 服務錯誤 (${error.status})` });
