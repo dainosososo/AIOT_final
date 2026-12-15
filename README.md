@@ -8,7 +8,7 @@
 | 課程 | 物聯網（IoT）期末專題 |
 | 組員 | 潘兆邠、邱冠霖、林浚偉、張皓崴、黃翊豪 |
 | **Demo 網站** | **https://aiot-final-puce.vercel.app/** |
-| **Final 影片（YouTube）** | 專題簡報 + Demo，超過 10 分鐘：<!-- FINAL_VIDEO_URL -->（上傳後補上連結） |
+| **Final 影片（YouTube）** | 專題簡報 + Demo，超過 10 分鐘：https://www.youtube.com/watch?v=8Tws48q1Nc8 |
 | Demo 影片（YouTube） | <https://www.youtube.com/watch?v=eLZ-4vYsgmk>（約 6 分鐘，線上部署版、Gemini LLM 模式） |
 | **Final PPT** | [`docs/final/LabSteward_Final_Presentation.pptx`](./docs/final/LabSteward_Final_Presentation.pptx) |
 | **系統設計** | [DESIGN.md](./DESIGN.md)（架構、資料流、AI 模型、演算法、實作對應、實驗結果、限制） |
