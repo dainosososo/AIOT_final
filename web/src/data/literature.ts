@@ -40,7 +40,7 @@ export const SUCCESS_PATHS: SuccessPath[] = [
     failureMode: '單純向量檢索對條號、數值型條件命中率較低',
     evidence: '首筆命中率 33.3% → 56.4%',
     refs: ['8', '9'],
-    ourUse: '法規知識庫採 BM25 + 向量；門檻另寫成 rules.yaml',
+    ourUse: '門檻與年限已寫成 rules.yaml；法規檢索（BM25 + 向量）規劃中，尚未實作',
     module: '⑥',
   },
   {
@@ -50,7 +50,7 @@ export const SUCCESS_PATHS: SuccessPath[] = [
     failureMode: '結果對 prompt 寫法高度敏感，單靠 LLM 不穩定',
     evidence: '零樣本 LLM 在一半的資料集上勝過微調 PLM',
     refs: ['7', '5'],
-    ourUse: '規格欄位檢核 + LLM 判斷；放寬條件後的商品對照原始規格驗證',
+    ourUse: '目前為模擬報價；規格欄位檢核 + LLM 判斷規劃中，尚未實作',
     module: '⑤ P3',
   },
   {
@@ -60,7 +60,7 @@ export const SUCCESS_PATHS: SuccessPath[] = [
     failureMode: '研究集中在重型機具、汽車、手機；掛牌價不等於成交價；實驗儀器資料稀少',
     evidence: 'ML 明顯優於傳統方法；筆電年貶值約 14.4%',
     refs: ['10', '11', '16'],
-    ourUse: '雙軌殘值：直線法帳面價值 + log-linear／GBM 市場價值，輸出區間與低信心旗標',
+    ourUse: '雙軌殘值：直線法帳面價值 + 二手掛牌區間；log-linear／GBM 模型規劃中，尚未實作',
     module: '⑤ M3',
   },
   {
@@ -78,17 +78,17 @@ export const SUCCESS_PATHS: SuccessPath[] = [
 export interface TechniqueCandidate {
   name: string;
   purpose: string;
-  status: '採用' | '候選' | '待評估';
+  status: '採用' | '規劃中' | '候選' | '待評估';
   basis: string;
 }
 
 export const TECHNIQUES: TechniqueCandidate[] = [
   { name: 'ReAct + Tool Calling', purpose: 'Planner：意圖辨識、任務拆解、工具選擇', status: '採用', basis: '[12][6]' },
   { name: '規則引擎（rules.yaml）', purpose: '金額門檻、年限、拆單等確定性判定', status: '採用', basis: '[4][15]' },
-  { name: '混合檢索（BM25 + 向量 + 數值過濾）', purpose: '法規條文與財產資料檢索', status: '採用', basis: '[9][8]' },
+  { name: '混合檢索（BM25 + 向量 + 數值過濾）', purpose: '法規條文與財產資料檢索', status: '規劃中', basis: '[9][8]' },
   { name: 'Agentic RAG', purpose: '由 Agent 決定何時檢索、檢索什麼', status: '候選', basis: '[8]' },
-  { name: 'log-linear 迴歸 / Gradient Boosting + bootstrap', purpose: '市場價值估計與 80% 區間', status: '採用', basis: '[10][11]' },
-  { name: '規格欄位檢核 + LLM 實體比對', purpose: '商品去重與同款判定', status: '採用', basis: '[7][5]' },
+  { name: 'log-linear 迴歸 / Gradient Boosting + bootstrap', purpose: '市場價值估計與 80% 區間', status: '規劃中', basis: '[10][11]' },
+  { name: '規格欄位檢核 + LLM 實體比對', purpose: '商品去重與同款判定', status: '規劃中', basis: '[7][5]' },
   { name: 'TCO 排序', purpose: '依價格、保固、運費、交期排序報價', status: '採用', basis: '提案 §4.1' },
   { name: 'OCR 欄位抽取', purpose: 'M1：發票／報價單導入', status: '待評估', basis: '以欄位抽取 F1 評估' },
   { name: '重排序（reranker）', purpose: '提升法規檢索精準度', status: '待評估', basis: '待補文獻' },

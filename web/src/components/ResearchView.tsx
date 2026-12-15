@@ -4,6 +4,7 @@ import { ARTICLES, SUCCESS_PATHS, TECHNIQUES } from '../data/literature';
 
 const STATUS_BADGE: Record<string, string> = {
   採用: 'badge badge-ok',
+  規劃中: 'badge badge-warn',
   候選: 'badge badge-info',
   待評估: 'badge badge-warn',
 };
@@ -84,7 +85,7 @@ export const ResearchView: React.FC = () => {
               <Wrench size={16} style={{ color: 'var(--accent)' }} />
               候選技術清單
             </h3>
-            <p className="card-subtitle">「採用」已寫入設計；「候選」「待評估」需實驗或補充文獻後決定</p>
+            <p className="card-subtitle">「採用」已實作；「規劃中」已寫入設計但尚未實作；「候選」「待評估」需實驗或補充文獻後決定</p>
           </div>
         </div>
         <div className="data-table-wrap">
