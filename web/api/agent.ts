@@ -29,7 +29,7 @@ import {
 const MODEL = process.env.LLM_MODEL || 'claude-opus-5-5';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
 /** 主要模型忙碌（5xx）、逾時或額度用完（429）時依序改用；設成空字串可關閉備援 */
-const GEMINI_FALLBACK_MODELS = process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.8-flash,gemini-3.6-flash';
+const GEMINI_FALLBACK_MODELS = process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.6-flash,gemini-3.8-flash';
 const GEMINI_MODELS = [
   ...new Set([GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS.split(',').map((m) => m.trim()).filter(Boolean)]),
 ];
@@ -324,7 +324,7 @@ class GeminiUnavailableError extends Error {
   }
 }
 
-/** 5xx 在同一個模型重試一次；仍失敗、逾時、429 或模型不存在（404）就換下一個模型。 */
+/** 5xx 在同一個模型重試一次；仍失敗、逾時（含 504）、429 或模型不存在（404）就換下一個模型。 */
 async function withGeminiFallback(
   models: string[],
   call: (model: string, timeoutMs: number) => Promise<GenerateContentResponse>
@@ -345,7 +345,7 @@ async function withGeminiFallback(
         // 主要模型的 400／401／403 換模型也沒用；備援模型自己的錯誤則繼續試下一個
         if (!switchable && failures.length === 0) throw error;
         console.warn(`[gemini] ${model} failed: ${status ?? 'timeout/network'}`);
-        const retrySameModel = attempt === 0 && status !== null && status >= 500;
+        const retrySameModel = attempt === 0 && status !== null && status >= 500 && status !== 504;
         if (!retrySameModel) {
           failures.push({ model, status });
           break;

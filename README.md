@@ -178,7 +178,7 @@ LLM 可用的工具（全部唯讀）：`query_inventory`、`valuate_asset`（�
 
 - 本機：在 `web/.env` 寫入 `GEMINI_API_KEY=...`（`.env` 已在 `.gitignore`），再 `npm run dev`。
 - Vercel：Project → Settings → Environment Variables 新增 `GEMINI_API_KEY`，重新部署即可。
-- 選填：`GEMINI_MODEL`（預設 `gemini-4-hydrogen`）、`GEMINI_FALLBACK_MODELS`（備援模型，逗號分隔，預設 `gemini-3.8-flash,gemini-3.6-flash`）、`GEMINI_THINKING_LEVEL`（`low`／`medium`／`high`，預設 `medium`）、`LLM_MODEL`、`LLM_EFFORT`（Claude 用）。
+- 選填：`GEMINI_MODEL`（預設 `gemini-4-hydrogen`）、`GEMINI_FALLBACK_MODELS`（備援模型，逗號分隔，預設 `gemini-3.6-flash,gemini-3.8-flash`）、`GEMINI_THINKING_LEVEL`（`low`／`medium`／`high`，預設 `medium`）、`LLM_MODEL`、`LLM_EFFORT`（Claude 用）。
 
 ### 一、環境需求與啟動步驟
 
