@@ -1,5 +1,7 @@
 # Agent 模組
 
+> **Final 說明（2026-12）：** 這個資料夾是提案階段的 Python 骨架，**沒有實作**。對應功能已改用 TypeScript 在 [`web/`](../web/) 完成，檔案對照見 [DESIGN.md 9.2](../DESIGN.md)。
+
 > **狀態：Proposal 階段，所有模組均為 Planned，尚未實作。**
 >
 > 本資料夾包含 LabSteward 的四個核心 Python 模組：

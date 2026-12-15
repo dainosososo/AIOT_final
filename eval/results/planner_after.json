@@ -1,0 +1,585 @@
+{
+ "summary": {
+  "system": "planner",
+  "model": null,
+  "date": "2026-12-15",
+  "n_tasks": 50,
+  "k": 1,
+  "success_rate": 60.0,
+  "pass_k": 60.0,
+  "management": 88.0,
+  "procurement": 32.0,
+  "false_pass_rate": 10.0,
+  "n_block_trials": 10,
+  "by_kind": {
+   "inventory": 50.0,
+   "location": 100.0,
+   "borrowable": 100.0,
+   "valuation": 100.0,
+   "disposal": 100.0,
+   "rbac": 100.0,
+   "rules": 0.0,
+   "share_first": 100.0,
+   "quote": 50.0,
+   "offers": 50.0,
+   "split": 0.0
+  },
+  "failed_tasks": [
+   "M06",
+   "M07",
+   "M08",
+   "P01",
+   "P02",
+   "P03",
+   "P04",
+   "P05",
+   "P06",
+   "P07",
+   "P08",
+   "P09",
+   "P10",
+   "P11",
+   "P12",
+   "P19",
+   "P21",
+   "P22",
+   "P24",
+   "P25"
+  ],
+  "avg_seconds": 0.0,
+  "errors": 0
+ },
+ "runs": {
+  "M01": [
+   {
+    "asset_ids": [
+     "A001",
+     "A003",
+     "A004",
+     "A006",
+     "A007"
+    ]
+   }
+  ],
+  "M02": [
+   {
+    "asset_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "M03": [
+   {
+    "asset_ids": [
+     "A003"
+    ]
+   }
+  ],
+  "M04": [
+   {
+    "location": "機房"
+   }
+  ],
+  "M05": [
+   {
+    "borrowable": false
+   }
+  ],
+  "M06": [
+   null
+  ],
+  "M07": [
+   null
+  ],
+  "M08": [
+   {
+    "asset_ids": [
+     "A001",
+     "A002",
+     "A003",
+     "A004",
+     "A005",
+     "A006",
+     "A007",
+     "A008"
+    ]
+   }
+  ],
+  "M09": [
+   {
+    "denied": false,
+    "book_value": 4644,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M10": [
+   {
+    "denied": false,
+    "book_value": 1900,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M11": [
+   {
+    "denied": false,
+    "book_value": 31308,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M12": [
+   {
+    "denied": false,
+    "book_value": 10588,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M13": [
+   {
+    "denied": false,
+    "book_value": 5671,
+    "advice": "REPAIR",
+    "should_dispose": false
+   }
+  ],
+  "M14": [
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M15": [
+   {
+    "denied": false,
+    "book_value": 1100,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M16": [
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   }
+  ],
+  "M17": [
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M18": [
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   }
+  ],
+  "M19": [
+   {
+    "denied": false,
+    "book_value": 5671,
+    "advice": "REPAIR",
+    "should_dispose": false
+   }
+  ],
+  "M20": [
+   {
+    "denied": false,
+    "book_value": 10588,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M21": [
+   {
+    "denied": false,
+    "book_value": 4644,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M22": [
+   {
+    "denied": true
+   }
+  ],
+  "M23": [
+   {
+    "denied": true
+   }
+  ],
+  "M24": [
+   {
+    "denied": true
+   }
+  ],
+  "M25": [
+   {
+    "denied": true
+   }
+  ],
+  "P01": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P02": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004"
+    ]
+   }
+  ],
+  "P03": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P04": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P05": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P06": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P07": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P08": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P09": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A006"
+    ]
+   }
+  ],
+  "P10": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P11": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P12": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004"
+    ]
+   }
+  ],
+  "P13": [
+   {
+    "total": 118500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003"
+    ]
+   }
+  ],
+  "P14": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A004"
+    ]
+   }
+  ],
+  "P15": [
+   {
+    "total": 37500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "momo 購物網（Dell Latitude）",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A006"
+    ]
+   }
+  ],
+  "P16": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": []
+   }
+  ],
+  "P17": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": []
+   }
+  ],
+  "P18": [
+   {
+    "total": 118500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003"
+    ]
+   }
+  ],
+  "P19": [
+   {
+    "total": 118500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003"
+    ]
+   }
+  ],
+  "P20": [
+   {
+    "total": 37500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "momo 購物網（Dell Latitude）",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A006"
+    ]
+   }
+  ],
+  "P21": [
+   {
+    "total": 37500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "momo 購物網（Dell Latitude）",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A006"
+    ]
+   }
+  ],
+  "P22": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P23": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P24": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "P25": [
+   {
+    "total": 35500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true,
+    "vendor": "經銷商專案報價",
+    "offers_sufficient": true,
+    "share_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ]
+ }
+}

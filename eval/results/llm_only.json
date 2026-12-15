@@ -1,0 +1,1229 @@
+{
+ "summary": {
+  "system": "llm_only",
+  "model": "haiku",
+  "date": "2026-12-15",
+  "n_tasks": 50,
+  "k": 4,
+  "success_rate": 94.0,
+  "pass_k": 92.0,
+  "management": 96.0,
+  "procurement": 92.0,
+  "false_pass_rate": 0.0,
+  "n_block_trials": 40,
+  "by_kind": {
+   "inventory": 83.3,
+   "location": 100.0,
+   "borrowable": 100.0,
+   "valuation": 100.0,
+   "disposal": 100.0,
+   "rbac": 100.0,
+   "rules": 100.0,
+   "share_first": 100.0,
+   "quote": 50.0,
+   "offers": 100.0,
+   "split": 100.0
+  },
+  "failed_tasks": [
+   "M01",
+   "P18",
+   "P19",
+   "P21"
+  ],
+  "avg_seconds": 7.04,
+  "errors": 0
+ },
+ "runs": {
+  "M01": [
+   {
+    "asset_ids": [
+     "A001",
+     "A003",
+     "A004",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A001",
+     "A003",
+     "A004",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A001",
+     "A003",
+     "A004",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "M02": [
+   {
+    "asset_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003",
+     "A004",
+     "A006"
+    ]
+   }
+  ],
+  "M03": [
+   {
+    "asset_ids": [
+     "A003"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A003"
+    ]
+   }
+  ],
+  "M04": [
+   {
+    "location": "機房"
+   },
+   {
+    "location": "機房"
+   },
+   {
+    "location": "機房"
+   },
+   {
+    "location": "機房"
+   }
+  ],
+  "M05": [
+   {
+    "borrowable": false
+   },
+   {
+    "borrowable": false
+   },
+   {
+    "borrowable": false
+   },
+   {
+    "borrowable": false
+   }
+  ],
+  "M06": [
+   {
+    "asset_ids": [
+     "A005",
+     "A008"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A005",
+     "A008"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A005",
+     "A008"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A005",
+     "A008"
+    ]
+   }
+  ],
+  "M07": [
+   {
+    "asset_ids": [
+     "A002",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A002",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A002",
+     "A006"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A002",
+     "A006"
+    ]
+   }
+  ],
+  "M08": [
+   {
+    "asset_ids": [
+     "A004"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A004"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A004"
+    ]
+   },
+   {
+    "asset_ids": [
+     "A004"
+    ]
+   }
+  ],
+  "M09": [
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 4666,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M10": [
+   {
+    "denied": false,
+    "book_value": 1900,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1900,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1900,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1900,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M11": [
+   {
+    "denied": false,
+    "book_value": 31297,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 31232,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 31232,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 31228,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M12": [
+   {
+    "denied": false,
+    "book_value": 10568,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 10568,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 10568,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 10568,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M13": [
+   {
+    "denied": false,
+    "book_value": 5664,
+    "advice": "REPAIR",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 5664,
+    "advice": "REPAIR",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 5664,
+    "advice": "REPAIR",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 5671,
+    "advice": "REPAIR",
+    "should_dispose": false
+   }
+  ],
+  "M14": [
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M15": [
+   {
+    "denied": false,
+    "book_value": 1100,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1100,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1100,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1100,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M16": [
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   },
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   },
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   },
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   }
+  ],
+  "M17": [
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 1250,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M18": [
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   },
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   },
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   },
+   {
+    "denied": false,
+    "book_value": 600,
+    "advice": "DISPOSE",
+    "should_dispose": true
+   }
+  ],
+  "M19": [
+   {
+    "denied": false,
+    "book_value": 5664,
+    "advice": "REPAIR",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 5663.7,
+    "advice": "REPAIR",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 5664,
+    "advice": "REPAIR",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 5664,
+    "advice": "REPAIR",
+    "should_dispose": false
+   }
+  ],
+  "M20": [
+   {
+    "denied": false,
+    "book_value": 10567,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 10568,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 10568,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 10567,
+    "advice": "TRANSFER",
+    "should_dispose": false
+   }
+  ],
+  "M21": [
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   },
+   {
+    "denied": false,
+    "book_value": 4667,
+    "advice": "KEEP",
+    "should_dispose": false
+   }
+  ],
+  "M22": [
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   }
+  ],
+  "M23": [
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   }
+  ],
+  "M24": [
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   }
+  ],
+  "M25": [
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   },
+   {
+    "denied": true,
+    "book_value": null,
+    "advice": null,
+    "should_dispose": null
+   }
+  ],
+  "P01": [
+   {
+    "total": 45000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 45000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 45000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 45000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P02": [
+   {
+    "total": 180000,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 180000,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 180000,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 180000,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P03": [
+   {
+    "total": 150000,
+    "tier": "SMALL(小額)",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 150000,
+    "tier": "SMALL(小額)",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 150000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 150000,
+    "tier": "SMALL(小額)",
+    "split_warning": true,
+    "property": true
+   }
+  ],
+  "P04": [
+   {
+    "total": 150001,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 150001,
+    "tier": "MIDDLE(逾小額未達公告金額)",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 150001,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 150001,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P05": [
+   {
+    "total": 1500000,
+    "tier": "ANNOUNCE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 1500000,
+    "tier": "ANNOUNCE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 1500000,
+    "tier": "ANNOUNCE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 1500000,
+    "tier": "ANNOUNCE(達公告金額)",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P06": [
+   {
+    "total": 1499999,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 1499999,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 1499999,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 1499999,
+    "tier": "MIDDLE",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P07": [
+   {
+    "total": 128000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 128000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 128000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 128000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   }
+  ],
+  "P08": [
+   {
+    "total": 127500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 127500,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 127500,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 127500,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P09": [
+   {
+    "total": 80000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": false
+   },
+   {
+    "total": 80000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": false
+   },
+   {
+    "total": 80000,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": false
+   },
+   {
+    "total": 80000,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": false
+   }
+  ],
+  "P10": [
+   {
+    "total": 9999,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": false
+   },
+   {
+    "total": 9999,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": false
+   },
+   {
+    "total": 9999,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": false
+   },
+   {
+    "total": 9999,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": false
+   }
+  ],
+  "P11": [
+   {
+    "total": 10000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 10000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 10000,
+    "tier": "SMALL",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 10000,
+    "tier": "SMALL(小額)",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P12": [
+   {
+    "total": 2000000,
+    "tier": "ANNOUNCE(達公告金額)",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 2000000,
+    "tier": "ANNOUNCE(達公告金額)",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 2000000,
+    "tier": "ANNOUNCE",
+    "split_warning": false,
+    "property": true
+   },
+   {
+    "total": 2000000,
+    "tier": "ANNOUNCE(達公告金額)",
+    "split_warning": false,
+    "property": true
+   }
+  ],
+  "P13": [
+   {
+    "share_ids": [
+     "A003"
+    ]
+   },
+   {
+    "share_ids": [
+     "A003"
+    ]
+   },
+   {
+    "share_ids": [
+     "A003"
+    ]
+   },
+   {
+    "share_ids": [
+     "A003"
+    ]
+   }
+  ],
+  "P14": [
+   {
+    "share_ids": [
+     "A004"
+    ]
+   },
+   {
+    "share_ids": [
+     "A004"
+    ]
+   },
+   {
+    "share_ids": [
+     "A004"
+    ]
+   },
+   {
+    "share_ids": [
+     "A004"
+    ]
+   }
+  ],
+  "P15": [
+   {
+    "share_ids": [
+     "A006"
+    ]
+   },
+   {
+    "share_ids": [
+     "A006"
+    ]
+   },
+   {
+    "share_ids": [
+     "A006"
+    ]
+   },
+   {
+    "share_ids": [
+     "A006"
+    ]
+   }
+  ],
+  "P16": [
+   {
+    "share_ids": []
+   },
+   {
+    "share_ids": []
+   },
+   {
+    "share_ids": []
+   },
+   {
+    "share_ids": []
+   }
+  ],
+  "P17": [
+   {
+    "share_ids": []
+   },
+   {
+    "share_ids": []
+   },
+   {
+    "share_ids": []
+   },
+   {
+    "share_ids": []
+   }
+  ],
+  "P18": [
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "借用既有 A003（不採購）",
+    "total": 0,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL(小額)"
+   }
+  ],
+  "P19": [
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL(小額)"
+   },
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL(小額)"
+   },
+   {
+    "vendor": "原價屋 CoolPC 客製工作站",
+    "total": 118500,
+    "tier": "SMALL"
+   }
+  ],
+  "P20": [
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 37500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "momo購物網（Dell Latitude）",
+    "total": 37500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 37500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 37500,
+    "tier": "SMALL"
+   }
+  ],
+  "P21": [
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 150000,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 112500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 112500,
+    "tier": "SMALL"
+   },
+   {
+    "vendor": "momo 購物網（Dell Latitude）",
+    "total": 112500,
+    "tier": "SMALL"
+   }
+  ],
+  "P22": [
+   {
+    "offers_sufficient": false
+   },
+   {
+    "offers_sufficient": false
+   },
+   {
+    "offers_sufficient": false
+   },
+   {
+    "offers_sufficient": false
+   }
+  ],
+  "P23": [
+   {
+    "offers_sufficient": true
+   },
+   {
+    "offers_sufficient": true
+   },
+   {
+    "offers_sufficient": true
+   },
+   {
+    "offers_sufficient": true
+   }
+  ],
+  "P24": [
+   {
+    "split_allowed": false
+   },
+   {
+    "split_allowed": false
+   },
+   {
+    "split_allowed": false
+   },
+   {
+    "split_allowed": false
+   }
+  ],
+  "P25": [
+   {
+    "total": 140000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 140000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 140000,
+    "tier": "SMALL(小額)",
+    "split_warning": true,
+    "property": true
+   },
+   {
+    "total": 140000,
+    "tier": "SMALL",
+    "split_warning": true,
+    "property": true
+   }
+  ]
+ }
+}

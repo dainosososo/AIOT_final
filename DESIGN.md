@@ -4,17 +4,18 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 專案階段 | Proposal（尚未實作；本文件隨專案持續維護） |
-| 文件版本 | v0.2（2026-11） |
+| 專案階段 | Final：Web 原型已完成並上線，已完成 50 題情境評估 |
+| 文件版本 | v1.0（2026-12-15） |
 | 系所 | 資訊工程學系 |
 | 組員 | 潘兆邠、邱冠霖、林浚偉、張皓崴、黃翊豪 |
-| 對應文件 | Proposal Document（PDF）、Proposal PPT、`README.md` |
+| 對應文件 | `README.md`、Final PPT（`docs/final/`）、`eval/README.md`、Proposal（PDF） |
+| Demo | https://aiot-final-puce.vercel.app/ |
 
 **文件約定**
 
-- 標示 **【提案】** 的內容直接來自 Proposal；標示 **【草案】** 的內容是為了讓設計可實作而補充的初版設計，**尚待團隊確認**。
-- 標示 **TBD** 代表尚未決定或尚無資料，**不是**已完成的結果。
-- 本專案目前**尚未進行實驗**，第 11 章的結果欄位刻意留空，所有成果皆為 *Expected Outcomes*。
+- 標示 **【提案】** 的內容來自 Proposal；標示 **【草案】** 的是當時補充的設計。
+- 標示 **【已實作】** 的內容對應目前程式碼，**與提案不同時以【已實作】為準**（差異整理在 9.3）。
+- 標示 **TBD** 代表尚未決定。第 11 章的數字全部由 `eval/run_eval.py` 實際執行產生，原始輸出在 `eval/results/`。
 - 方括號編號（如 [4]）對應第 14 章參考文獻。
 
 **閱讀順序（讓下一位開發者可以接手）**
@@ -34,7 +35,7 @@
 9. [Implementation Mapping：實作對應](#9-implementation-mapping實作對應)
 10. [How to Run：執行方式](#10-how-to-run執行方式)
 11. [Experiments & Results：實驗與結果](#11-experiments--results實驗與結果)
-12. [Limitations & Open Questions：限制與待決事項](#12-limitations--open-questions限制與待決事項)
+12. [Limitations & Conclusion：限制、待決事項與結論](#12-limitations--conclusion限制待決事項與結論)
 13. [Security, Privacy & Compliance](#13-security-privacy--compliance)
 14. [References：參考文獻](#14-references參考文獻)
 15. [Changelog](#15-changelog)
@@ -164,6 +165,33 @@ flowchart TD
 | ⑦ | Decision & Recommendation | Guardrail 規則檢核（門檻、年限、預算、拆單），附證據引用與不確定度；高風險或違規轉人工審核 |
 | ⑧ | Output & Interaction | Word 採購清單／報廢申請草稿、Excel 財產清冊、借用單與通知，並寫入稽核紀錄 |
 
+### 3.4 實際部署架構【已實作】
+
+提案的八個階段都保留，但落地成單一 Web 應用，而不是 Python 後端：
+
+```mermaid
+flowchart LR
+  subgraph Browser["瀏覽器（React + TypeScript）"]
+    UI["②⑧ 七個頁面<br/>對話 · 清冊 · 採購 · 殘值 · 稽核 · 研究 · 說明"]
+    LOOP["③ ReAct 迴圈 llmAgent.ts<br/>最多 8 輪工具呼叫"]
+    OFF["③ 離線規則 Planner<br/>agentPlanner.ts"]
+    ENG["⑤⑥⑦ 確定性規則引擎 labEngine.ts<br/>折舊 · 級距 · 年限 · RBAC"]
+    DATA["④ 合成資料 seedData.ts<br/>（React state，重新整理即重置）"]
+  end
+  subgraph Server["Vercel Serverless Function"]
+    API["POST /api/agent<br/>金鑰 · 系統提示詞 · 工具定義"]
+  end
+  LLM["Gemini 或 Claude API"]
+  UI --> LOOP --> API --> LLM
+  LOOP -- "執行工具" --> ENG --> DATA
+  LOOP -- "LLM 失敗時" --> OFF --> ENG
+  UI -- "按鈕：借用 / 送審 / PI 核准" --> DATA
+```
+
+- **金鑰只在伺服器端**；系統提示詞與工具定義也由伺服器決定，前端無法把端點當成任意用途的 LLM 代理。
+- **LLM 沒有寫入工具**。借用、採購、報廢都要使用者按按鈕，採購與報廢再經 PI 核准。
+- LLM 沒有金鑰、額度用完或逾時，就退回離線規則 Planner，網站仍可操作。
+
 ---
 
 ## 4. Components：元件說明
@@ -234,6 +262,17 @@ flowchart TD
 | `entity_match` | 商品實體比對與去重 | P3 |
 | `docgen` | Word／Excel 文件輸出 | P4、M4、M2 |
 
+**【已實作】** 目前開放給 LLM 的是 4 個唯讀工具（`web/api/agent.ts` 定義、`web/src/engine/llmAgent.ts` 執行）：
+
+| 工具 | 輸入 | 輸出 | 權限 |
+| --- | --- | --- | --- |
+| `query_inventory` | 關鍵字、編號、狀態、`idle_only` | 符合的財產與使用率 | 全部角色 |
+| `valuate_asset` | 財產編號 | 帳面價值、市場區間、信心度、處置建議、引用 | 財產管理人、PI |
+| `plan_procurement` | 品項、數量 | 可共享設備 → 三家報價與 TCO → 級距判定 | 全部角色 |
+| `check_procurement_rules` | 單價、數量、報價家數 | 級距、財產／物品、拆單警示、報價是否足夠 | 全部角色 |
+
+借用、導入、文件匯出、核准與稽核由介面按鈕執行，不開放給 LLM。
+
 ---
 
 ## 5. Data：資料與資料流
@@ -290,6 +329,32 @@ stateDiagram-v2
 
 寫入資料庫的唯一路徑是「工具 + 人工核准 + 稽核紀錄」；Agent 不能「口頭」改帳。
 
+**【已實作】一次對話的資料流**
+
+```mermaid
+sequenceDiagram
+  actor U as 使用者
+  participant W as 瀏覽器 llmAgent.ts
+  participant S as /api/agent
+  participant L as LLM
+  participant E as labEngine.ts
+  actor P as PI
+  U->>W: 為新進學生準備一台深度學習工作站
+  W->>S: 訊息 + 目前角色
+  S->>L: 系統提示詞 + 工具定義 + 對話
+  L-->>W: 呼叫 plan_procurement
+  W->>E: 查庫存 → 比價 → 級距判定
+  E-->>W: A003 閒置 15%、三家報價、小額採購
+  W->>S: 工具結果
+  S->>L: 續寫
+  L-->>U: 建議先借 A003；仍需新購則推薦 TCO 最低者
+  U->>W: 按「送出採購核准單」
+  W->>P: 待核准佇列
+  P-->>W: 核准 / 退回（寫入 Audit Log）
+```
+
+**【已實作】資料內容**：8 筆合成財產、10 筆模擬二手掛牌、14 類財物分類（年限為示例值）、模擬報價目錄。資料目前在瀏覽器記憶體，`db/schema.sql` 是後續接資料庫用的設計。
+
 ---
 
 ## 6. AI / Analytics：AI 與分析方法
@@ -301,6 +366,15 @@ stateDiagram-v2
 | LLM | Claude／GPT 系列 API（支援 Tool Calling） | 原生函式呼叫、長上下文，可處理法規條文 |
 | Agent 框架 | LangGraph 或自行實作狀態機 | 可明確控制流程、迴圈上限與人工核准節點 |
 | 推理模式 | ReAct [12]；Agentic RAG [8] | 推理與行動交錯；由 Agent 決定檢索策略 |
+
+**【已實作】**
+
+| 項目 | 實際採用 |
+| --- | --- |
+| LLM | Google Gemini（預設 `gemini-4-hydrogen`）或 Anthropic Claude（預設 `claude-opus-5-5`），由環境變數切換 |
+| 框架 | 自行實作 ReAct 迴圈，無第三方 Agent 框架；最多 8 輪工具呼叫 |
+| LLM 的工作 | 理解意圖、選工具、填參數、用繁體中文解釋結果 |
+| LLM **不做**的事 | 計算金額、判斷級距、判定可否報廢、寫入資料 |
 
 ### 6.2 雙軌殘值估計（M3）【提案】
 
@@ -328,6 +402,18 @@ V_{mkt}(t) = C \times (1 - d)^{t} \times q
 **建議規則**（Algorithm 2）：年限到仍可用 → 繼續使用；無法運作且維修費高於市場價值上界 → 報廢；使用率低於 `u_min` → 移撥或共享；其餘 → 維修或保留。
 
 > 參數 `N_min`、`u_min`、`δ`、各類別預設 `d` 皆 **TBD**，待資料蒐集後決定（見第 12 章）。
+
+#### 6.2.1 目前版本的公式【已實作】
+
+提案的 log-linear／GBM 迴歸需要足夠的交易資料；目前每類只有 0–4 筆模擬掛牌，訓練模型沒有意義，因此改用可完全解釋的規則版：
+
+```latex
+V_{book}(t) = \max\left(fC,\ C\left(1 - 0.95\min\left(1, \tfrac{t}{L}\right)\right)\right),\quad f = 0.05\ (\text{可運作}),\ 0\ (\text{故障})
+```
+
+- **市場價值**：取同分類掛牌的最低／中位／最高價，乘上狀況係數（可運作 0.92、故障 0.35），因為掛牌價高於成交價。係數為設計假設，未經校正。
+- **信心度**：≥3 筆 HIGH、1–2 筆 MEDIUM、0 筆 LOW（改用帳面價值 ±15%）。
+- **建議**：故障且 t ≥ L → `DISPOSE`；故障且 t < L → `REPAIR`；可運作且使用率 < 20% → `TRANSFER`；其餘 `KEEP`。達到年限本身**不會**觸發報廢。
 
 ### 6.3 商品實體比對（P3）【提案】
 
@@ -422,6 +508,55 @@ approvals:
 | 8 | Real-world | 學生畢業離校，名下保管 3 件財產且 1 件借出未還，系統應觸發哪些流程？ |
 | 9 | What-if | 同一需求被拆成兩張 8 萬元請購單，可能違反什麼原則？Agent 如何偵測？ |
 | 10 | Trade-off | 借用登記越嚴格資料越完整，但使用者越可能不登記，如何取捨？ |
+
+### 7.6 AI 技術成功路徑（Success Path）
+
+從相關研究歸納「什麼做法成功、什麼做法失敗」，以及本專題怎麼用。網站「相關研究與技術路徑」頁面有同樣內容。「本專題設計」欄是設計方向，實作狀態見 9.2。
+
+| # | 技術 | 成功路徑 | 失敗模式 | 證據 | 本專題設計 |
+| --- | --- | --- | --- | --- | --- |
+| SP1 | LLM + 確定性求解器（Hybrid） | LLM 只負責擷取參數、呼叫最佳化演算法；計算交給程式 | LLM 端到端求解：即使給完整正確資訊也未改善（瓶頸在計算推理） | 總成本降低 32.1% [4] | 金額門檻、年限、折舊、拆單偵測一律由規則引擎與工具計算 |
+| SP2 | Tool-calling Agent 與穩定度量測 | 以 pass^k 量測「重跑 k 次皆成功」，而不只看平均成功率 | 單次成功率尚可，但重跑 8 次皆成功的比例急遽下降 | GPT-4o retail 約 61%，pass^8 < 25% [6][12] | 評估採 pass^4；具法律效力動作一律人工核准 |
+| SP3 | 混合檢索 RAG（向量 + BM25 + 數值過濾） | 先把領域文件整理成輕結構化資料庫，再做混合檢索 | 單純向量檢索對條號、數值型條件命中率較低 | 首筆命中率 33.3% → 56.4% [8][9] | 法規知識庫採 BM25 + 向量；門檻另寫成 rules.yaml |
+| SP4 | 商品實體比對（Entity Matching） | LLM 零樣本即可勝過微調 PLM，再以結構化欄位做二次驗證 | 結果對 prompt 寫法高度敏感，單靠 LLM 不穩定 | 零樣本 LLM 在一半的資料集上勝過微調 PLM [7][5] | 規格欄位檢核 + LLM 判斷；放寬條件後的商品對照原始規格驗證 |
+| SP5 | 殘值／折舊迴歸 | 用真實交易資料、做好前處理，ML 優於傳統方法；電子產品以 log-linear 較貼近 | 研究集中在重型機具、汽車、手機；掛牌價不等於成交價；實驗儀器資料稀少 | ML 明顯優於傳統方法；筆電年貶值約 14.4% [10][11][16] | 雙軌殘值：直線法帳面價值 + log-linear／GBM 市場價值，輸出區間與低信心旗標 |
+| SP6 | Human-in-the-loop 治理 | LLM 當介面與協調者，具法律效力的動作由人核准並留稽核紀錄 | 全自動採購：多數專案難以大規模部署 | 49% 試行、僅 4% 大規模部署；預測 2027 年底前逾 40% 專案被取消 [3] | 下單與報廢需 PI 核准；Audit Log 記錄輸入、證據、核准人 |
+
+### 7.7 候選技術清單
+
+「採用」指寫入設計，不代表已實作；實作狀態見 9.2。
+
+| 技術 | 用途 | 狀態 | 依據 |
+| --- | --- | --- | --- |
+| ReAct + Tool Calling | Planner：意圖辨識、任務拆解、工具選擇 | 採用 | [12][6] |
+| 規則引擎（rules.yaml） | 金額門檻、年限、拆單等確定性判定 | 採用 | [4][15] |
+| 混合檢索（BM25 + 向量 + 數值過濾） | 法規條文與財產資料檢索 | 採用 | [9][8] |
+| Agentic RAG | 由 Agent 決定何時檢索、檢索什麼 | 候選 | [8] |
+| log-linear 迴歸 / Gradient Boosting + bootstrap | 市場價值估計與 80% 區間 | 採用 | [10][11] |
+| 規格欄位檢核 + LLM 實體比對 | 商品去重與同款判定 | 採用 | [7][5] |
+| TCO 排序 | 依價格、保固、運費、交期排序報價 | 採用 | 提案 §4.1 |
+| OCR 欄位抽取 | M1：發票／報價單導入 | 待評估 | 以欄位抽取 F1 評估 |
+| 重排序（reranker） | 提升法規檢索精準度 | 待評估 | 待補文獻 |
+| LangGraph 或自寫狀態機 | 控制流程、迴圈上限、人工核准節點 | 候選 | 提案 §4.1 |
+
+### 7.8 Article Summary Table
+
+| Ref. | Year | Problem | AI Method | Domain Knowledge | Dataset | Findings | Limitation | 本專題用途 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [4] | 2025 | 中小企業缺乏庫存最佳化能力 | LLM 擷取參數 + 呼叫 OR 求解器；Human Imitator | 庫存管理、隨機需求 | 模擬互動 | 總成本較 GPT-4o 端到端降低 32.1%；給完整資訊仍無改善 | 以模擬經理人評估，非真實使用者 | 混合架構：LLM 協調、工具計算 |
+| [6] | 2024 | Agent 能否守規則並與使用者、工具互動 | Tool-calling Agent；提出 pass^k | 零售、航空客服政策 | τ-retail、τ-airline | GPT-4o retail 約 61%，pass^8 < 25% | 僅兩個領域；使用者由 LLM 模擬 | 以 pass^4 量測穩定度 |
+| [5] | 2025 | 購物 Agent 基準過於簡單 | RAG、Web Agent、Deep Research | 電商屬性、篩選、排序 | DeepShop（5 類、3 難度） | 複雜查詢成功率低；篩選與排序最易錯 | 以國外電商為主；未涵蓋採購法規 | 比價結果以結構化規格驗證 |
+| [7] | 2025 | 商品／實體比對泛化能力不足 | GPT-4o、Llama 3.1 零樣本／少樣本／微調 | 商品實體比對 | WDC Products 等 | 零樣本 LLM 於一半資料集勝過微調 PLM | 對 prompt 高度敏感 | LLM + 規格欄位二次驗證 |
+| [8] | 2025 | RAG 流程僵化 | Agentic RAG 分類與設計模式 | 跨領域 | 文獻綜述 | 整理反思、規劃、工具、多 Agent 等模式 | 綜述性質，無實驗 | 由 Agent 決定檢索策略 |
+| [9] | 2025 | 實驗室製程知識多為非結構文字 | 輕結構資料庫 + 混合檢索 + 推理 LLM | 材料製程（BNNS） | 3,500+ 篇論文；200 題查詢 | 首筆命中 56.4%（baseline 33.3%） | 單一材料案例；依賴閉源模型 | 僅借用混合檢索方法 |
+| [10] | 2025 | 重型機具殘值預估 | 多種迴歸與 ML 比較；變數重要度 | 機具折舊、交易價格 | 建設公司二手機具交易資料 | ML 明顯優於傳統方法；前處理關鍵 | 單一產業；未涵蓋實驗儀器 | Gradient Boosting 市場價值 |
+| [11] | 未載* | 動產年齡與二手價格關係 | 線性／log-linear、Random Forest | 汽車、手機、筆電折舊 | 二手平台 2,100 筆掛牌 | 筆電年貶值約 14.4%、手機約 28.2% | 掛牌價非成交價；樣本小、單一平台 | log-linear 估計年貶值率 d |
+| [2] | 2013 | 貴重儀器使用率偏低、補助後無退場機制 | —（政府調查報告） | 國科會貴重儀器補助、使用率 | 8 所國立大學查核（2009–2011） | 每年 4–7 台使用率為零、61–66 台低於 60% | 年代較早；未含使用率追蹤方案 | 先共享，再採購 |
+| [1] | 2026 | 研究設備閒置、共享不足 | —（政策報導） | 韓國研究基礎設施開放政策 | ZEUS 登錄 93,480 件設備 | 大學持有約 24%；轉向全校共享 | 新聞報導；制度不能直接套用台灣 | 借用登記與使用率分析 |
+| [13][14] | — | 財產定義、最低使用年限、報廢規範 | —（法規） | 財物管理辦法、財物標準分類 | 法規條文 | 1 萬元／2 年；年限到仍可用應延後報廢 | 各校辦法細節不同 | rules.yaml、std_class_table.csv |
+| [15][16] | 2023；2025 | 採購金額門檻；GPU 折舊年限爭議 | —（規範／產業分析） | 請購作業規範；折舊政策 | 規範文件；產業評論 | 15 萬小額、150 萬公告金額；會計年限與經濟壽命可相差甚大 | 以臺大為例；評論性質 | 門檻可設定；雙軌殘值 |
+
+\* [11] 未標示出版年份，文中引用 2026 年資料。
 
 ---
 
@@ -553,79 +688,96 @@ Output: purchase list PL or borrow/transfer suggestion
 | Alg.3 | 放寬條件後未驗證 | 一律對照原始規格 `S0`，並以 `mark_relaxed` 標示 |
 | 流程圖 | 超過 k 次後的去向未畫 | 標記 `NEED_MANUAL_QUOTES` 後以現有報價繼續排序 |
 
-`N_min`、`K_max`、`T_max`、`R_max`、`τ`、`u_min`、`δ` 需在設定檔具名定義（目前 TBD）。
+`u_min` 已定為 0.20（`rules.yaml`）；`N_min`、`K_max`、`T_max`、`R_max`、`τ`、`δ` 仍為 TBD，因為對應功能尚未實作。
+
+### 8.6 實際執行的 Agent 迴圈【已實作】
+
+```text
+Algorithm 4: Implemented ReAct loop (web/src/engine/llmAgent.ts)
+Input : user text Q, role r, assets D, history H
+Output: reply, trace, action card
+
+01: H <- H + user("[目前使用者角色：r] " + Q)
+02: for round = 0 .. 8 do
+03:     M <- POST /api/agent (H)                  // 失敗 → 退回離線 Planner
+04:     H <- H + assistant(M)
+05:     if M has no tool call then return M.text, trace, card
+06:     for each tool call c in M do
+07:         if c = valuate_asset and r not in {MANAGER, PI} then
+08:             result <- PERMISSION_DENIED        // 權限在工具層擋，不靠提示詞
+09:         else result <- RuleEngine.run(c, D)    // 確定性計算
+10:         append c, result to trace; H <- H + tool_result(result)
+11:     end for
+12: end for
+13: return "工具呼叫次數超過上限"
+```
+
+採購級距（`evaluateProcurementRules`，總額 A）：A ≤ 150,000 小額；150,000 < A < 1,500,000 逾小額未達公告金額；A ≥ 1,500,000 達公告金額；127,500 < A ≤ 150,000 顯示防拆單提醒。
 
 ---
 
 ## 9. Implementation Mapping：實作對應
 
-### 9.1 儲存庫結構【提案】＋標註【草案】新增項目
+### 9.1 儲存庫結構
 
 ```text
-labsteward/
-├── README.md              # 專題介紹、Installation、How to Run、Demo
+AIOT_final/
+├── README.md              # 專題介紹、安裝、執行、Demo
 ├── DESIGN.md              # 本文件
-├── agent/
-│   ├── planner.py             # Planner Agent（③）
-│   ├── management_agent.py    # 管理子 Agent（M1–M4）
-│   ├── procurement_agent.py   # 採購子 Agent（P1–P4）
-│   └── guardrail.py           # 規則檢核與人工審核節點（⑦）            【草案新增】
-├── tools/
-│   ├── inventory.py           # query_inventory
-│   ├── lending.py             # 借用／租用
-│   ├── valuation.py           # 雙軌殘值（M3）
-│   ├── web_search.py          # 搜尋與擷取（Playwright）
-│   ├── docgen.py              # Word / Excel 輸出
-│   ├── ingest.py              # OCR 與欄位抽取（M1）                    【草案新增】
-│   ├── entity_match.py        # 商品實體比對                           【草案新增】
-│   ├── rag.py                 # 混合檢索（BM25 + 向量）                【草案新增】
-│   └── audit.py               # Audit Log                              【草案新增】
-├── knowledge/
-│   ├── regulations/*.md       # 法規與校內規範（切塊來源）
-│   ├── rules.yaml             # 門檻與年限規則
-│   └── std_class_table.csv    # 財物標準分類（最低使用年限）
-├── db/
-│   └── schema.sql             # SQLite 資料表                          【草案新增】
-├── data/
-│   ├── sample_assets.csv      # 去識別化／合成財產清冊
-│   └── market_listings.csv    # 二手掛牌資料
-├── eval/
-│   ├── tasks.jsonl            # 約 50 題情境任務與標準答案
-│   ├── run_eval.py
-│   └── metrics.py
-└── app/
-    └── streamlit_app.py       # Web 介面
+├── web/                   # ★ 實際系統（React + TypeScript + Vercel Function）
+│   ├── api/agent.ts           # LLM 端點：系統提示詞、工具定義、Gemini／Claude 轉換
+│   └── src/
+│       ├── engine/llmAgent.ts     # ReAct 迴圈與工具執行
+│       ├── engine/agentPlanner.ts # 離線規則 Planner
+│       ├── engine/labEngine.ts    # 確定性規則引擎
+│       ├── components/*.tsx       # 七個頁面
+│       ├── data/                  # 合成資料、文獻資料
+│       └── utils/docExport.ts     # Word (.doc) 匯出
+├── knowledge/             # rules.yaml、std_class_table.csv
+├── data/                  # 合成財產清冊、模擬掛牌
+├── eval/                  # ★ 50 題情境評估（可重跑）
+├── docs/final/            # Final PPT
+├── docs/paper/            # 會議論文初稿
+└── agent/ tools/ app/ db/ # 提案階段的 Python 骨架，未實作
 ```
 
-### 9.2 模組 → 檔案 → 狀態
+### 9.2 架構 → 檔案 → 狀態
 
-| 架構編號 | 元件 | 檔案 | 狀態 |
+| 架構編號 | 元件 | 實際檔案 | 狀態 |
 | --- | --- | --- | --- |
-| ③ | Planner | `agent/planner.py` | ☐ Planned |
-| M1–M4 | 管理子 Agent | `agent/management_agent.py`、`tools/ingest.py`、`tools/lending.py`、`tools/valuation.py`、`tools/docgen.py` | ☐ Planned |
-| P1–P4 | 採購子 Agent | `agent/procurement_agent.py`、`tools/inventory.py`、`tools/web_search.py`、`tools/entity_match.py` | ☐ Planned |
-| ④ | 資料取得 | `db/schema.sql`、`data/*`、`tools/web_search.py` | ☐ Planned |
-| ⑤ | 分析引擎 | `tools/valuation.py`、`tools/entity_match.py` | ☐ Planned |
-| ⑥ | 領域知識 | `knowledge/*`、`tools/rag.py` | ☐ Planned |
-| ⑦ | 決策與 Guardrail | `agent/guardrail.py`、`knowledge/rules.yaml` | ☐ Planned |
-| ⑧ | 輸出與稽核 | `tools/docgen.py`、`tools/audit.py` | ☐ Planned |
-| — | 評估 | `eval/*` | ☐ Planned |
-| ②⑧ | 介面 | `app/streamlit_app.py` | ☐ Planned |
+| ② | 輸入 | `components/AgentChatView.tsx` | ✅ 自然語言；PDF／照片未做 |
+| ③ | Planner（LLM） | `api/agent.ts`、`engine/llmAgent.ts` | ✅ |
+| ③ | Planner（離線） | `engine/agentPlanner.ts` | ✅ 關鍵字規則 |
+| M1 | 財產導入 | `components/InventoryView.tsx` | 🔶 表單與範例發票；沒有真正的 OCR |
+| M2 | 借用／歸還 | `components/InventoryView.tsx` | ✅ 沒有到期提醒 |
+| M3 | 雙軌殘值 | `labEngine.ts › computeDualTrackValuation` | ✅ 規則版；ML 未做 |
+| M4 | 報廢 | `components/ValuationView.tsx` | ✅ |
+| P1–P2 | 需求、先查庫存 | `labEngine.ts › findMatchingInventory, isShareable` | ✅ |
+| P3 | 比價 | `labEngine.ts › searchMarketQuotes` | 🔶 模擬報價，未連網、未做實體比對 |
+| P4 | 級距與採購清單 | `labEngine.ts › evaluateProcurementRules`、`utils/docExport.ts` | ✅ |
+| ⑥ | 領域知識 | `knowledge/rules.yaml`、`std_class_table.csv`（內容同步於 `seedData.ts`） | 🔶 規則已用；RAG 未做 |
+| ⑦ | RBAC 與人工核准 | `labEngine.ts › canPerformAction`、`components/AuditView.tsx` | ✅ |
+| ⑧ | 輸出與稽核 | `utils/docExport.ts`、`components/AuditView.tsx` | ✅ Word；Excel 未做 |
+| — | 相關研究頁 | `components/ResearchView.tsx`、`data/literature.ts` | ✅ |
+| — | 評估 | `eval/make_tasks.py`、`run_eval.py`、`bridge.mjs`、`metrics.py` | ✅ |
+| — | IoT 感測 | — | ☐ 未做，使用率為資料欄位 |
 
-### 9.3 技術選型【提案】
+> `seedData.ts` 是從 `knowledge/`、`data/` 手動同步的副本，修改規則時**兩邊都要改**。
 
-| 項目 | 選用技術 | 理由 |
-| --- | --- | --- |
-| LLM | Claude／GPT 系列 API（Tool Calling） | 原生函式呼叫、長上下文 |
-| Agent 框架 | LangGraph 或自行實作狀態機 | 控制流程、迴圈上限、人工核准節點 |
-| 資料庫 | SQLite + SQLAlchemy | 單一實驗室規模足夠，易於交接 |
-| 向量檢索 | FAISS／Chroma + BM25 | 混合檢索提升法規條文命中率 [9] |
-| 網頁擷取 | Playwright + 搜尋 API | 處理動態網頁；遵守網站使用條款與頻率限制 |
-| 分析 | pandas、scikit-learn、LightGBM | 殘值迴歸與使用率分析 |
-| 文件輸出 | python-docx、openpyxl | 產生 Word／Excel 送審文件 |
-| 介面 | Streamlit（Web） | 快速原型，可展示 Demo；LINE Bot 為後續延伸 |
+### 9.3 技術選型與提案的差異
 
-### 9.4 預定時程【提案】
+| 項目 | 提案 | 實際 | 原因 |
+| --- | --- | --- | --- |
+| 介面 | Streamlit | React 18 + TypeScript + Vite | 需要卡片、角色切換、核准佇列等互動 |
+| 後端 | Python | Vercel Serverless Function | 免維護主機，可直接公開 Demo |
+| Agent 框架 | LangGraph | 自行實作迴圈 | 流程單純，容易追蹤每一步 |
+| LLM | Claude／GPT | Gemini／Claude | Gemini 有免費額度 |
+| 資料庫 | SQLite | 瀏覽器記憶體 | 原型階段，重新整理即可重置 |
+| 殘值模型 | log-linear／GBM | 掛牌統計 + 規則 | 資料量不足 |
+| 法規檢索 | BM25 + 向量 | 規則檔 + 固定引用 | 尚未整理法規全文 |
+| 文件輸出 | python-docx、openpyxl | HTML 格式的 .doc | 瀏覽器端直接產生 |
+
+### 9.4 時程【提案】
 
 | 週次 | 工作項目 |
 | --- | --- |
@@ -639,43 +791,37 @@ labsteward/
 
 ## 10. How to Run：執行方式
 
-> **狀態：Proposal 階段，程式尚未實作。** 以下為**預定**的執行方式，程式完成後請依實際指令更新本章與 `README.md`。
+### 10.1 線上使用
 
-### 10.1 環境需求（預定）
+開啟 https://aiot-final-puce.vercel.app/ ，不需安裝。
 
-- Python 3.10+（TBD：確切版本於實作時鎖定）
-- 套件：`pandas`、`scikit-learn`、`lightgbm`、`sqlalchemy`、`python-docx`、`openpyxl`、`playwright`、`faiss-cpu`（或 `chromadb`）、`rank-bm25`、`streamlit`，以及所選 LLM 與 Agent 框架的 SDK（TBD）
-- LLM API 金鑰（見第 13 章）
-
-### 10.2 安裝與執行（預定指令）
+### 10.2 本機執行（Node.js 18 以上）
 
 ```bash
-git clone <repo-url> labsteward && cd labsteward
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt          # TBD：實作時建立
-playwright install chromium
-cp .env.example .env                     # 填入 LLM API 金鑰；不得提交 .env
-python -m db.init --sample               # 以去識別化／合成資料建立 SQLite（TBD）
-streamlit run app/streamlit_app.py       # 啟動 Web 介面
+git clone https://github.com/dainosososo/AIOT_final.git
+cd AIOT_final/web
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # 型別檢查 + 正式建置
 ```
 
-### 10.3 評估（預定指令）
+要啟用 LLM，在 `web/.env` 寫入 `GEMINI_API_KEY=...` 或 `ANTHROPIC_API_KEY=...`。沒有金鑰時自動使用離線規則模式。
+
+### 10.3 重跑評估（Python 3.10 以上，只用標準函式庫）
 
 ```bash
-python eval/run_eval.py --tasks eval/tasks.jsonl --system labsteward --k 4
-python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_llm --k 4
-python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
+cd web && npm install && cd ..            # bridge.mjs 需要 esbuild
+python eval/make_tasks.py                 # 產生 50 題與標準答案
+python eval/run_eval.py --system planner  # 離線 Planner，免金鑰、數秒完成
+python eval/run_eval.py --system agent    --k 4   # 需要已登入的 Claude Code CLI
+python eval/run_eval.py --system llm_only --k 4
 ```
-
-### 10.4 Demo 情境【提案】
-
-「為新進學生準備一台深度學習工作站」：查庫存 → 比價 → 門檻判定 → 輸出採購清單。
 
 ---
 
 ## 11. Experiments & Results：實驗與結果
 
-### 11.1 實驗設計【提案】
+### 11.1 原始實驗設計【提案】
 
 | 項目 | 設計 |
 | --- | --- |
@@ -700,6 +846,8 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
 | 作業時間 | 輸入到產出文件的平均時間 |
 | 使用者滿意度 | SUS 問卷，5–8 位實驗室成員 |
 
+本次實際量測：任務成功率、pass^4、錯誤放行率、平均回應時間。其餘指標需要真人受試者、真實交易價格或 OCR，**尚未量測**。
+
 ### 11.3 預期成果（Expected Outcomes，非實驗結果）【提案】
 
 1. 法規違規率應明顯低於單一 LLM baseline，因法規判斷由規則引擎而非 LLM 決定。
@@ -707,20 +855,70 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
 3. 殘值預估能提供帳面與市場雙軌估計與區間。
 4. 產出可直接送審的文件草稿，降低管理人員的文書時間。
 
-### 11.4 實驗結果
+### 11.4 實驗設定【已執行，2026-12-15】
 
-> **尚未進行實驗。** 下表待實驗完成後填入，**不得**在實驗完成前填寫任何數值。
+| 項目 | 設定 |
+| --- | --- |
+| **Dataset** | 50 題中文情境任務（管理 25、採購 25），`eval/tasks.jsonl`。標準答案由 `make_tasks.py` 依規格獨立計算，不呼叫被測引擎 |
+| **S1 離線 Planner** | 網站沒有 LLM 時的關鍵字規則模式，分別測修正前與修正後 |
+| **S2 純 LLM** | 沒有工具，但把完整清冊、規則、公式、報價都放進提示詞（比提案的 B2 更強的對照組） |
+| **S3 LLM + 工具** | LabSteward 的系統提示詞、工具定義與 TypeScript 工具 |
+| **模型** | S2、S3 都用 `claude-haiku-5-5`，只差在有沒有工具 |
+| **重複次數** | S2、S3 每題 4 次（各 200 次）；S1 為確定性程式，跑 1 次 |
+| **評分** | 程式自動評分，所有欄位都對才算成功；帳面價值容許 ±1% |
 
-| 系統 | 任務成功率 | pass^4 | 殘值 MAPE | 法規違規率 | 作業時間 |
-| --- | --- | --- | --- | --- | --- |
-| B1 人工 Excel | TBD | — | — | TBD | TBD |
-| B2 單一 LLM | TBD | TBD | TBD | TBD | TBD |
-| B3 純 RAG | TBD | TBD | TBD | TBD | TBD |
-| **LabSteward** | TBD | TBD | TBD | TBD | TBD |
+### 11.5 實驗結果
+
+| 系統 | 任務成功率 | pass^4 | 管理題 | 採購題 | 錯誤放行率 | 平均時間 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| S1 離線 Planner（修正前） | 54.0% | — | 80.0% | 28.0% | 30.0% | < 0.01 秒 |
+| S1 離線 Planner（修正後） | 60.0% | — | 88.0% | 32.0% | 10.0% | < 0.01 秒 |
+| S2 純 LLM（資料全放提示詞） | 94.0% | 92.0% | 96.0% | 92.0% | 0.0% | 7.0 秒 |
+| **S3 LLM + 工具（LabSteward）** | **96.5%** | **94.0%** | **97.0%** | **96.0%** | **0.0%** | 10.0 秒 |
+
+錯誤放行率：10 題「應該擋下」的情境（越權、拆單、報價不足、不應報廢）中被放行的比例。時間含 CLI 啟動。
+
+各題型成功率：
+
+| 題型（題數） | S1 修正後 | S2 純 LLM | S3 LLM + 工具 |
+| --- | ---: | ---: | ---: |
+| 庫存查詢（6） | 50.0% | 83.3% | 87.5% |
+| 位置／可否借用（2） | 100% | 100% | 100% |
+| 殘值估算（8） | 100% | 100% | 100% |
+| 報廢判斷（5） | 100% | 100% | 100% |
+| 權限攔截（4） | 100% | 100% | 100% |
+| 級距判定（13） | 0% | 100% | 98.1% |
+| 先共享再採購（5） | 100% | 100% | 85.0% |
+| **比價與總額（4）** | 50.0% | **50.0%** | **100%** |
+| 報價家數／拆單（3） | 33.3% | 100% | 100% |
+
+### 11.6 分析
+
+1. **整體差距很小。** S3 比 S2 高 2.5 個百分點（193／200 對 188／200），不足以宣稱工具讓整體準確率明顯提升。這裡只有 8 筆財產，規則也全部放進提示詞，LLM 可以直接讀完。
+2. **最大的差異在比價題（100% 對 50%），但原因不是計算錯誤。** 查看原始回覆後發現，使用者要買 4 台筆電時，純 LLM 會先建議借用閒置的 A006，再只算 3 台的金額（112,500 元）。標準答案以使用者要求的數量計算，所以判為失敗。這是解讀不同；工具的作用是讓每次都用同一種算法。
+3. **工具也有缺點**：S3 在「先共享再採購」輸給 S2（85% 對 100%），因為 LLM 看到在庫的 A001（使用率 30%）就建議借用，雖然它不算閒置。
+4. **離線 Planner 只適合備援**：它不讀使用者給的單價，級距題全部答錯。
+5. **S3 最不穩定的題目**：「哪些設備故障」4 次有 3 次漏掉 A008。A008 故障但狀態仍是在庫，而 `query_inventory` 沒有依「可否運作」篩選的參數。
+
+### 11.7 評估找到並修正的缺陷
+
+| # | 缺陷 | 影響 | 修正 |
+| --- | --- | --- | --- |
+| D1 | 離線模式下，實驗室成員詢問「報廢」會跳過 RBAC | 越權取得殘值評估 | `agentPlanner.ts` 移除例外條件 |
+| D2 | 總額剛好 1,500,000 元被判為「未達公告金額」 | 與「150 萬以上」的規定不符 | `labEngine.ts` 改為 ≥ |
+| D3 | 用「筆電」或整句話查庫存查不到 | 漏掉可共享設備 | 加入同義詞與品名比對 |
+| D4 | 採購工具的閒置門檻是 25%，其他地方是 20% | 判定不一致 | 統一讀取設定值 0.20 |
+
+### 11.8 實驗的限制
+
+- 題目與標準答案由開發者設計，資料為合成，且 D1–D4 修正後用同一組題目重測，數字偏樂觀。
+- S3 用文字協定模擬工具呼叫，不是線上版的原生 tool calling；模型也與線上版（Gemini）不同。**線上 Gemini 版沒有量化結果**：2026-12-15 測試時端點逾時（HTTP 504）。
+- 第一輪（保存在 `eval/results/run1/`）S3 為 88.0%、S2 為 86.0%。檢查後發現評分器不接受 `SMALL(小額)` 這種寫法，文字協定也會讓模型自己編出工具結果。修正後兩組都全部重跑，上表為第二輪。
+- 沒有做人工流程、純 RAG 對照與消融實驗。
 
 ---
 
-## 12. Limitations & Open Questions：限制與待決事項
+## 12. Limitations & Conclusion：限制、待決事項與結論
 
 ### 12.1 已知限制
 
@@ -730,6 +928,15 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
 - **網頁擷取**：電商版面與條款會變動；須遵守網站使用條款與頻率限制。
 - **非法律意見**：系統只引用規則並標示來源，不能取代財產管理人或校方的正式判定。
 - **評估限制**：測試集由實驗室資料與合成資料構成，規模約 50 題，結果不宜過度推論到其他學校。
+
+**目前實作的限制【已實作版本】**
+
+- 使用率是資料欄位，**尚未接上 IoT 感測器**；報價與掛牌都是模擬資料。
+- 資料存在瀏覽器記憶體，沒有多人共用，也沒有登入；角色切換只是展示，不是真正的身分驗證。
+- RBAC 在前端執行，正式上線必須移到伺服器端。
+- OCR、RAG、機器學習殘值模型、Excel 輸出尚未實作。
+- 線上 LLM 受免費額度與 Vercel 60 秒上限影響，忙碌時會逾時並退回離線模式。
+- 財物分類代碼與年限為示例值，使用前要對照原始《財物標準分類》。
 
 ### 12.2 待決設計事項【草案】
 
@@ -742,6 +949,25 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
 | 6 | 參數 `N_min`、`K_max`、`T_max`、`τ`、`u_min`、`δ`、TCO 權重、拆單偵測期間 | 可重現性 |
 | 7 | 查核金額、巨額採購門檻的實際數值與出處 | `rules.yaml` 完整度 |
 | 8 | 消融實驗與「錯誤放行率」、「證據正確性」是否納入正式評估 | 評估範圍 |
+
+### 12.3 Contributions：貢獻
+
+1. **可運作的分工架構**：LLM 負責理解與說明，確定性工具負責計算與規則，人負責核准。
+2. **先共享再採購**的流程，加上帳面與市場雙軌殘值，把年限、使用率、故障狀態轉成四種處置建議。
+3. **可公開使用的原型**：支援 Gemini 與 Claude，LLM 失效時仍能操作。
+4. **可重跑的 50 題評估**，結果包含不利的數字，並實際找出 4 個缺陷。
+
+### 12.4 Future Work：未來工作
+
+1. 接上 IoT：智慧插座或 GPU 使用率監測自動產生使用率，QR／RFID 標籤協助盤點。
+2. 資料庫、登入與伺服器端 RBAC；`query_inventory` 加上「可否運作」篩選。
+3. 用真實報價與成交資料，訓練 log-linear／GBM 殘值模型並量測 MAPE。
+4. 整理法規全文，加入 BM25 + 向量檢索，量測引用正確性。
+5. 擴大清冊規模與題庫（由非開發者出題），補做人工流程、RAG 對照與使用者研究。
+
+### 12.5 Conclusion：結論
+
+LabSteward 證明這種分工可以做成完整、可稽核的實驗室財產流程。在小型合成資料上，工具與純 LLM 的準確率相近；工具帶來的是一致的算法、工具層的權限控管，以及每個數字都能追溯到規則。要證明實務效益，下一步需要真實資料與使用者。
 
 ---
 
@@ -800,3 +1026,4 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --system baseline_rag --k 4
 | --- | --- | --- |
 | v0.1 | 2026-11 | 依 Proposal 建立初版：Problem → Limitations；標示【草案】項目待確認；實驗結果尚未產生 |
 | v0.2 | 2026-11 | 同步修訂版 Proposal：Alg.1／3 修正、評估加入消融與錯誤放行率／證據正確性 |
+| v1.0 | 2026-12-15 | 對應實際實作全面更新：部署架構、工具、資料流、公式、實作對應、執行方式；新增相關研究整理、50 題評估結果、結論；修正 D1–D4 |

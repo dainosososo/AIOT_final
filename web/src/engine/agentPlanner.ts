@@ -4,6 +4,7 @@ import {
   evaluateProcurementRules,
   findMatchingInventory,
   formatTwd,
+  isShareable,
   searchMarketQuotes,
 } from './labEngine';
 import { Asset, ChatMessage, ToolTraceStep, UserRole } from '../types';
@@ -48,7 +49,7 @@ export function runPlannerAgent(query: string, ctx: AgentContext): Omit<ChatMess
       };
     }
 
-    if (!canPerformAction(ctx.role, 'valuation') && !lower.includes('報廢')) {
+    if (!canPerformAction(ctx.role, 'valuation')) {
       return {
         sender: 'agent',
         text: `目前您的角色為 **實驗室成員**。依據 RBAC 權限設定（DESIGN.md §4.7），雙軌殘值估算與報廢評估需由 **財產管理人** 或 **指導教授 (PI)** 執行。\n\n您可以從左下角切換角色為「財產管理人」或「PI」後再試一次。`,
@@ -123,7 +124,7 @@ export function runPlannerAgent(query: string, ctx: AgentContext): Omit<ChatMess
     const check = evaluateProcurementRules(bestQuote.unit_price, 1, quotes.length);
 
     const idleMatches = matchingAssets.filter(
-      (a) => a.status === 'IN_STOCK' && a.working === 1 && (a.utilization_30d === null || a.utilization_30d < 0.25)
+      isShareable
     );
 
     const traces: ToolTraceStep[] = [

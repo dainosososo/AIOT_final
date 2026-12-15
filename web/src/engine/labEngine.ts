@@ -158,14 +158,14 @@ export function evaluateProcurementRules(
   let requiresPriceAnalysis = false;
   let requiresAnnouncement = false;
 
-  if (totalAmount > announcement_threshold_twd) {
+  if (totalAmount >= announcement_threshold_twd) {
     tier = 'ABOVE_ANNOUNCEMENT';
-    tierLabel = '達公告金額採購（> NT$1,500,000）';
+    tierLabel = '達公告金額採購（≥ NT$1,500,000）';
     requiresPriceAnalysis = true;
     requiresAnnouncement = true;
   } else if (totalAmount > small_purchase_max_twd) {
     tier = 'BELOW_ANNOUNCEMENT';
-    tierLabel = '逾小額未達公告金額（NT$150,001 – 1,500,000）';
+    tierLabel = '逾小額未達公告金額（NT$150,001 – 1,499,999）';
     requiresPriceAnalysis = true;
     requiresAnnouncement = false;
   }
@@ -303,6 +303,24 @@ export function searchMarketQuotes(query: string): VendorQuote[] {
   ];
 }
 
+/** 採購前「先共享」檢核：在庫、可運作且使用率低於閒置門檻（未量測者視為可共享） */
+export function isShareable(a: Asset): boolean {
+  return (
+    a.status === 'IN_STOCK' &&
+    a.working === 1 &&
+    (a.utilization_30d === null || a.utilization_30d < RULES_CONFIG.agent_policy.min_utilization_rate)
+  );
+}
+
+/** 口語品名 → 清冊品名 */
+const NAME_SYNONYMS: Record<string, string> = {
+  筆電: '筆記型電腦',
+  laptop: '筆記型電腦',
+  桌機: '桌上型電腦',
+  交換器: '網路交換器',
+  switch: '網路交換器',
+};
+
 export function findMatchingInventory(assets: Asset[], query: string): Asset[] {
   const q = query.toLowerCase();
   const tokens = q.split(/\s+/).filter(Boolean);
@@ -315,7 +333,8 @@ export function findMatchingInventory(assets: Asset[], query: string): Asset[] {
     if (q.includes('閒置')) {
       return a.status === 'IN_STOCK' && a.utilization_30d !== null && a.utilization_30d < 0.2;
     }
-    return tokens.some((t) => hay.includes(t));
+    const named = Object.entries(NAME_SYNONYMS).some(([k, v]) => q.includes(k) && a.name === v);
+    return named || q.includes(a.name.toLowerCase()) || tokens.some((t) => hay.includes(t));
   });
 }
 
